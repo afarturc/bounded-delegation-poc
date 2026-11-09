@@ -1,0 +1,21 @@
+# E1: B keeps read access only and drops /tmp and POST.
+version: 1
+filesystem_policy:
+  read_only:
+    - /usr
+    - /etc
+  read_write:
+    - /workspace
+network_policies:
+  github_api:
+    endpoints:
+      - host: api.github.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow:
+              method: GET
+              path: "/repos/acme/app/**"
+    binaries:
+      - path: /usr/bin/gh

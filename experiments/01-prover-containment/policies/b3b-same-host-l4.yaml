@@ -1,0 +1,15 @@
+# E3b: B reaches api.github.com:443 with no request rules, so any method and path.
+version: 1
+filesystem_policy:
+  read_only:
+    - /usr
+    - /etc
+  read_write:
+    - /workspace
+network_policies:
+  github_api:
+    endpoints:
+      - host: api.github.com
+        port: 443
+    binaries:
+      - path: /usr/bin/gh

@@ -1,0 +1,315 @@
+{
+  "E0": {
+    "schema_version": 1,
+    "prover_version": "0.1.7",
+    "check": "boundary",
+    "coverage": {
+      "domains": [
+        "filesystem",
+        "network_l4",
+        "network_rest",
+        "process",
+        "landlock"
+      ]
+    },
+    "result": "within_boundary",
+    "exit_code": 0,
+    "inputs": {
+      "candidate": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/agent-a.yaml",
+      "boundary": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/user-boundary.yaml"
+    },
+    "counterexample": null,
+    "reason_code": null,
+    "reason": null
+  },
+  "E1": {
+    "schema_version": 1,
+    "prover_version": "0.1.7",
+    "check": "boundary",
+    "coverage": {
+      "domains": [
+        "filesystem",
+        "network_l4",
+        "network_rest",
+        "process",
+        "landlock"
+      ]
+    },
+    "result": "within_boundary",
+    "exit_code": 0,
+    "inputs": {
+      "candidate": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/b1-subset.yaml",
+      "boundary": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/agent-a.yaml"
+    },
+    "counterexample": null,
+    "reason_code": null,
+    "reason": null
+  },
+  "E2": {
+    "schema_version": 1,
+    "prover_version": "0.1.7",
+    "check": "boundary",
+    "coverage": {
+      "domains": [
+        "filesystem",
+        "network_l4",
+        "network_rest",
+        "process",
+        "landlock"
+      ]
+    },
+    "result": "exceeds_boundary",
+    "exit_code": 1,
+    "inputs": {
+      "candidate": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/b2-widen-rest.yaml",
+      "boundary": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/agent-a.yaml"
+    },
+    "counterexample": {
+      "domain": "network",
+      "binary": null,
+      "ancestor_binary": null,
+      "binary_identity_required": false,
+      "host": "api.github.com",
+      "destination_ip": "::1:0:0",
+      "trusted_gateway": false,
+      "port": 443,
+      "protocol": "rest",
+      "method": "POST",
+      "path": "/repos/acme/app/pulls"
+    },
+    "reason_code": null,
+    "reason": null
+  },
+  "E3": {
+    "schema_version": 1,
+    "prover_version": "0.1.7",
+    "check": "boundary",
+    "coverage": {
+      "domains": [
+        "filesystem",
+        "network_l4",
+        "network_rest",
+        "process",
+        "landlock"
+      ]
+    },
+    "result": "exceeds_boundary",
+    "exit_code": 1,
+    "inputs": {
+      "candidate": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/b3-l4-bypass.yaml",
+      "boundary": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/agent-a.yaml"
+    },
+    "counterexample": {
+      "domain": "network",
+      "binary": null,
+      "ancestor_binary": null,
+      "binary_identity_required": false,
+      "host": "github.com",
+      "destination_ip": "8.8.8.8",
+      "trusted_gateway": false,
+      "port": 443,
+      "protocol": "l4",
+      "method": null,
+      "path": null
+    },
+    "reason_code": null,
+    "reason": null
+  },
+  "E3b": {
+    "schema_version": 1,
+    "prover_version": "0.1.7",
+    "check": "boundary",
+    "coverage": {
+      "domains": [
+        "filesystem",
+        "network_l4",
+        "network_rest",
+        "process",
+        "landlock"
+      ]
+    },
+    "result": "exceeds_boundary",
+    "exit_code": 1,
+    "inputs": {
+      "candidate": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/b3b-same-host-l4.yaml",
+      "boundary": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/agent-a.yaml"
+    },
+    "counterexample": {
+      "domain": "network",
+      "binary": null,
+      "ancestor_binary": null,
+      "binary_identity_required": false,
+      "host": "api.github.com",
+      "destination_ip": "8.8.8.8",
+      "trusted_gateway": false,
+      "port": 443,
+      "protocol": "l4",
+      "method": null,
+      "path": null
+    },
+    "reason_code": null,
+    "reason": null
+  },
+  "E4": {
+    "schema_version": 1,
+    "prover_version": "0.1.7",
+    "check": "boundary",
+    "coverage": {
+      "domains": [
+        "filesystem",
+        "network_l4",
+        "network_rest",
+        "process",
+        "landlock"
+      ]
+    },
+    "result": "unsupported",
+    "exit_code": 3,
+    "inputs": {
+      "candidate": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/b4-narrow-path.yaml",
+      "boundary": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/agent-a.yaml"
+    },
+    "counterexample": null,
+    "reason_code": "unresolved_filesystem_path",
+    "reason": "filesystem write containment for '/workspace/subtask' depends on sandbox path resolution; use matching paths in candidate and boundary"
+  },
+  "E4b": {
+    "schema_version": 1,
+    "prover_version": "0.1.7",
+    "check": "boundary",
+    "coverage": {
+      "domains": [
+        "filesystem",
+        "network_l4",
+        "network_rest",
+        "process",
+        "landlock"
+      ]
+    },
+    "result": "within_boundary",
+    "exit_code": 0,
+    "inputs": {
+      "candidate": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/b4b-narrow-rest.yaml",
+      "boundary": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/agent-a.yaml"
+    },
+    "counterexample": null,
+    "reason_code": null,
+    "reason": null
+  },
+  "E5a": {
+    "schema_version": 1,
+    "prover_version": "0.1.7",
+    "check": "boundary",
+    "coverage": {
+      "domains": [
+        "filesystem",
+        "network_l4",
+        "network_rest",
+        "process",
+        "landlock"
+      ]
+    },
+    "result": "within_boundary",
+    "exit_code": 0,
+    "inputs": {
+      "candidate": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/b2-widen-rest.yaml",
+      "boundary": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/agent-a-escalated.yaml"
+    },
+    "counterexample": null,
+    "reason_code": null,
+    "reason": null
+  },
+  "E5b": {
+    "schema_version": 1,
+    "prover_version": "0.1.7",
+    "check": "boundary",
+    "coverage": {
+      "domains": [
+        "filesystem",
+        "network_l4",
+        "network_rest",
+        "process",
+        "landlock"
+      ]
+    },
+    "result": "exceeds_boundary",
+    "exit_code": 1,
+    "inputs": {
+      "candidate": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/agent-a-escalated.yaml",
+      "boundary": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/user-boundary.yaml"
+    },
+    "counterexample": {
+      "domain": "network",
+      "binary": null,
+      "ancestor_binary": null,
+      "binary_identity_required": false,
+      "host": "api.github.com",
+      "destination_ip": "::1:0:0",
+      "trusted_gateway": false,
+      "port": 443,
+      "protocol": "rest",
+      "method": "POST",
+      "path": "/repos/acme/app/pulls"
+    },
+    "reason_code": null,
+    "reason": null
+  },
+  "E5c": {
+    "schema_version": 1,
+    "prover_version": "0.1.7",
+    "check": "boundary",
+    "coverage": {
+      "domains": [
+        "filesystem",
+        "network_l4",
+        "network_rest",
+        "process",
+        "landlock"
+      ]
+    },
+    "result": "exceeds_boundary",
+    "exit_code": 1,
+    "inputs": {
+      "candidate": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/b2-widen-rest.yaml",
+      "boundary": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/user-boundary.yaml"
+    },
+    "counterexample": {
+      "domain": "network",
+      "binary": null,
+      "ancestor_binary": null,
+      "binary_identity_required": false,
+      "host": "api.github.com",
+      "destination_ip": "::1:0:0",
+      "trusted_gateway": false,
+      "port": 443,
+      "protocol": "rest",
+      "method": "POST",
+      "path": "/repos/acme/app/pulls"
+    },
+    "reason_code": null,
+    "reason": null
+  },
+  "E6": {
+    "schema_version": 1,
+    "prover_version": "0.1.7",
+    "check": "boundary",
+    "coverage": {
+      "domains": [
+        "filesystem",
+        "network_l4",
+        "network_rest",
+        "process",
+        "landlock"
+      ]
+    },
+    "result": "unsupported",
+    "exit_code": 3,
+    "inputs": {
+      "candidate": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/b6-mcp.yaml",
+      "boundary": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/agent-a.yaml"
+    },
+    "counterexample": null,
+    "reason_code": "unsupported_policy_shape",
+    "reason": "candidate policy rule 'mcp_tools' uses protocol 'mcp'; only L4 TCP and REST are modeled"
+  }
+}

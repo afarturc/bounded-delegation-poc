@@ -1,0 +1,15 @@
+[project]
+name = "poc-bounded-delegation"
+version = "0.1.0"
+description = "End-to-end bounded delegation pipeline for ephemeral AI agents (MSc thesis PoC)"
+requires-python = ">=3.11"
+dependencies = [
+  "openshell==0.1.7",
+  "pyyaml>=6",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]

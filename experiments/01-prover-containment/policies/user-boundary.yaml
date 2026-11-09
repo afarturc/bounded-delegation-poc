@@ -1,0 +1,26 @@
+# P_U: what the user authorized for the task (boundary for Agent A).
+# Read the repository acme/app and open issues on it.
+version: 1
+filesystem_policy:
+  read_only:
+    - /usr
+    - /etc
+  read_write:
+    - /workspace
+    - /tmp
+network_policies:
+  github_api:
+    endpoints:
+      - host: api.github.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow:
+              method: GET
+              path: "/repos/acme/app/**"
+          - allow:
+              method: POST
+              path: "/repos/acme/app/issues"
+    binaries:
+      - path: /usr/bin/gh
