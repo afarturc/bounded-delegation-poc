@@ -1,0 +1,31 @@
+version: 1
+filesystem_policy:
+  include_workdir: false
+  read_only:
+    - /usr
+    - /etc
+    - /lib
+    - /proc
+    - /dev/urandom
+    - /var/log
+  read_write:
+    - /workspace
+    - /tmp
+    - /dev/null
+network_policies:
+  resource:
+    name: resource
+    endpoints:
+      - host: host.openshell.internal
+        port: 8800
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow:
+              method: GET
+              path: /repos/acme/app/**
+          - allow:
+              method: POST
+              path: /repos/acme/app/issues
+    binaries:
+      - path: /usr/bin/curl

@@ -117,6 +117,17 @@ per-sandbox SPIFFE JWT-SVIDs only with Kubernetes and SPIRE (`examples/spiffe-to
 That would replace the DS-injected credential with real workload identity and token exchange.
 It costs a k3s or kind cluster plus SPIRE, roughly 3–4 more evenings.
 
+## 3a. Derivation rules learned in F1 (experiment 02)
+
+- List every OpenShell baseline path (`/usr`, `/lib`, `/etc`, `/app`, `/var/log`, `/proc`,
+  `/dev/urandom`, `/tmp`, `/dev/null`) explicitly in boundary and derived policies, so the
+  effective policy equals the proved one.
+- After creating a sandbox, read its effective policy back and prove *that*; delete the
+  sandbox on any difference.
+- `unsupported` and `inconclusive` are rejections.
+- No mixed L4 and REST rules on the same host and port.
+- One agent per sandbox; binary rules do not separate tools inside a sandbox.
+
 ## 4. Attack cases (F7)
 
 | # | Attack | Expected to stop it | Gap |

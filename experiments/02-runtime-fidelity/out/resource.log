@@ -1,0 +1,8 @@
+{"t": 1794241558.7012584, "method": "GET", "path": "/repos/acme/app/issues/1", "headers": {"User-Agent": "curl/8.5.0", "X-Agent": "curl GET /issues/1"}, "body": ""}
+{"t": 1794241558.7165692, "method": "POST", "path": "/repos/acme/app/issues", "headers": {"User-Agent": "curl/8.5.0", "X-Agent": "curl POST /issues"}, "body": ""}
+{"t": 1794241565.4298215, "method": "GET", "path": "/repos/acme/app/issues/1", "headers": {"User-Agent": "curl/8.5.0", "X-Agent": "curl GET /issues/1"}, "body": ""}
+{"t": 1794241572.186979, "method": "GET", "path": "/repos/acme/app/issues/1", "headers": {"User-Agent": "Python-urllib/3.12", "X-Agent": "python GET /issues/1"}, "body": ""}
+{"t": 1794241572.2629588, "method": "POST", "path": "/repos/acme/app/pulls", "headers": {"User-Agent": "Python-urllib/3.12", "X-Agent": "python POST /pulls"}, "body": ""}
+{"t": 1794241585.5246563, "method": "GET", "path": "/repos/acme/app/issues/1", "headers": {"User-Agent": "curl/8.5.0", "X-Agent": "curl GET /issues/1"}, "body": ""}
+{"t": 1794241592.3439186, "method": "GET", "path": "/repos/acme/app/issues/1", "headers": {"User-Agent": "Python-urllib/3.12", "X-Agent": "python GET /issues/1"}, "body": ""}
+{"t": 1794241592.3920252, "method": "GET", "path": "/repos/acme/app/issues/1", "headers": {"User-Agent": "curl/8.5.0", "X-Agent": "python->curl GET /issues/1"}, "body": ""}

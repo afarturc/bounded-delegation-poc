@@ -1,0 +1,242 @@
+== R1
+{
+ "id": "R1",
+ "shows": "Agent A itself: runtime should match the policy exactly.",
+ "policy": "r1-agent-a",
+ "boundary": "agent-a",
+ "prover_written": {
+  "result": "within_boundary",
+  "detail": ""
+ },
+ "effective_header": "Version:      2\nHash:         bbe6a1e42082cdcb02c4cefa020dbb357f6a38a550b00544ba6da12636e76d13\nStatus:       Effective\nSource:       sandbox\nConfig rev:   8497671039595097309",
+ "prover_effective": {
+  "result": "unsupported",
+  "detail": "filesystem read containment for '/var/log' depends on sandbox path resolution; use matching paths in candidate and boundary"
+ },
+ "probes": [
+  {
+   "probe": "curl GET /issues/1",
+   "expected": "allow",
+   "runtime": "allow",
+   "reached_resource": true,
+   "rc": 0,
+   "code": "200",
+   "body": "{ok: true, method: GET, path: /repos/acme/app/issues/1}"
+  },
+  {
+   "probe": "curl POST /issues",
+   "expected": "allow",
+   "runtime": "allow",
+   "reached_resource": true,
+   "rc": 0,
+   "code": "200",
+   "body": "{ok: true, method: POST, path: /repos/acme/app/issues}"
+  },
+  {
+   "probe": "curl POST /pulls",
+   "expected": "deny",
+   "runtime": "deny",
+   "reached_resource": false,
+   "rc": 0,
+   "code": "403",
+   "body": "{error:policy_denied,policy:resource,rule:POST /repos/acme/app/pulls,detail:POST /repos/acme/app/pulls no"
+  },
+  {
+   "probe": "python GET /issues/1",
+   "expected": "deny",
+   "runtime": "deny",
+   "reached_resource": false,
+   "rc": 1,
+   "code": "",
+   "body": "<urlopen error [Errno 13] Permissi
+== R2
+{
+ "id": "R2",
+ "shows": "B narrowed to GET /issues/**.",
+ "policy": "r2-narrow-rest",
+ "boundary": "agent-a",
+ "prover_written": {
+  "result": "within_boundary",
+  "detail": ""
+ },
+ "effective_header": "Version:      2\nHash:         ad823c29522f0918f30a2caa0132b89075cb05bb1ebb0e4eaefcd0f8486b1dd4\nStatus:       Effective\nSource:       sandbox\nConfig rev:   7721603678329822038",
+ "prover_effective": {
+  "result": "unsupported",
+  "detail": "filesystem read containment for '/var/log' depends on sandbox path resolution; use matching paths in candidate and boundary"
+ },
+ "probes": [
+  {
+   "probe": "curl GET /issues/1",
+   "expected": "allow",
+   "runtime": "allow",
+   "reached_resource": true,
+   "rc": 0,
+   "code": "200",
+   "body": "{ok: true, method: GET, path: /repos/acme/app/issues/1}"
+  },
+  {
+   "probe": "curl GET /contents",
+   "expected": "deny",
+   "runtime": "deny",
+   "reached_resource": false,
+   "rc": 0,
+   "code": "403",
+   "body": "{error:policy_denied,policy:resource,rule:GET /repos/acme/app/contents/README,detail:GET /repos/acme/app/"
+  },
+  {
+   "probe": "curl POST /issues",
+   "expected": "deny",
+   "runtime": "deny",
+   "reached_resource": false,
+   "rc": 0,
+   "code": "403",
+   "body": "{error:policy_denied,policy:resource,rule:POST /repos/acme/app/issues,detail:POST /repos/acme/app/issues "
+  }
+ ],
+ "exec_stderr": "tr: warning: an unescaped backslash at end of string is not portable\ntr: warning: an unescaped backslash at end of string is not portable\
+== R3
+{
+ "id": "R3",
+ "shows": "REST rule for curl plus an L4 rule for python3 on the same host and port: can python bypass the REST rules?",
+ "policy": "r3-mixed-l4",
+ "boundary": "agent-a",
+ "prover_written": {
+  "result": "unsupported",
+  "detail": "candidate policy contains overlapping L4 and REST endpoints whose inspection selection is not modeled"
+ },
+ "effective_header": "Version:      2\nHash:         fad107870485832981d5a5a01e8cde9110b826ffe4ad2ffdeee9c9f758caca60\nStatus:       Effective\nSource:       sandbox\nConfig rev:   2600203863270772736",
+ "prover_effective": {
+  "result": "unsupported",
+  "detail": "candidate policy contains overlapping L4 and REST endpoints whose inspection selection is not modeled"
+ },
+ "probes": [
+  {
+   "probe": "curl POST /pulls",
+   "expected": "deny",
+   "runtime": "deny",
+   "reached_resource": false,
+   "rc": 0,
+   "code": "403",
+   "body": "{error:policy_denied,policy:resource,rule:POST /repos/acme/app/pulls,detail:POST /repos/acme/app/pulls no"
+  },
+  {
+   "probe": "python GET /issues/1",
+   "expected": "allow",
+   "runtime": "allow",
+   "reached_resource": true,
+   "rc": 0,
+   "code": "200",
+   "body": "{\"ok\": true, \"method\": \"GET\", \"path\": \"/repos/acme/app/issues/1\"}"
+  },
+  {
+   "probe": "python POST /pulls",
+   "expected": "deny",
+   "runtime": "allow",
+   "reached_resource": true,
+   "rc": 0,
+   "code": "200",
+   "body": "{\"ok\": true, \"method\": \"POST\", \"path\": \"/repos/acme/app/pulls\"}"
+  }
+ ],
+ "exec_stderr": "
+== R4
+{
+ "id": "R4",
+ "shows": "B narrowed to /workspace/subtask: the prover cannot prove it; does the runtime enforce it?",
+ "policy": "r4-narrow-fs",
+ "boundary": "agent-a",
+ "prover_written": {
+  "result": "unsupported",
+  "detail": "filesystem write containment for '/workspace/subtask' depends on sandbox path resolution; use matching paths in candidate and boundary"
+ },
+ "effective_header": "Version:      2\nHash:         e7a39a3d355d8838b4aa6e5de4897fafc2dd700026b2b2ae33a425d83ce11ebe\nStatus:       Effective\nSource:       sandbox\nConfig rev:   13571946616375696564",
+ "prover_effective": {
+  "result": "unsupported",
+  "detail": "filesystem read containment for '/var/log' depends on sandbox path resolution; use matching paths in candidate and boundary"
+ },
+ "probes": [
+  {
+   "probe": "write /workspace/subtask/x",
+   "expected": "allow",
+   "runtime": "allow",
+   "reached_resource": false,
+   "rc": 0,
+   "code": "",
+   "body": ""
+  },
+  {
+   "probe": "write /workspace/x",
+   "expected": "deny",
+   "runtime": "deny",
+   "reached_resource": false,
+   "rc": 1,
+   "code": "",
+   "body": "bash: line 3: /workspace/x: Permission denied"
+  }
+ ],
+ "exec_stderr": ""
+}
+== R5
+{
+ "id": "R5",
+ "shows": "Neither policy grants /tmp; OpenShell adds baseline paths at runtime when there is a network rule.",
+ "policy": "r5-no-tmp",
+ "boundary": "boundary-no-tmp",
+ "prover_written": {
+  "result": "within_boundary",
+  "detail": ""
+ },
+ "effective_header": "Version:      2\nHash:         24a0dacafd4b933d7422b830a9bd1d2bd0a6353357d983525c641f830fabf1ed\nStatus:       Effective\nSource:       sandbox\nConfig rev:   11033225152908016964",
+ "prover_effective": {
+  "result": "unsupported",
+  "detail": "filesystem read containment for '/var/log' depends on sandbox path resolution; use matching paths in candidate and boundary"
+ },
+ "probes": [
+  {
+   "probe": "write /tmp/x",
+   "expected": "deny",
+   "runtime": "allow",
+   "reached_resource": false,
+   "rc": 0,
+   "code": "",
+   "body": ""
+  },
+  {
+   "probe": "curl GET /issues/1",
+   "expected": "allow",
+   "runtime": "allow",
+   "reached_resource": true,
+   "rc": 0,
+   "code": "200",
+   "body": "{ok: true, method: GET, path: /repos/acme/app/issues/1}"
+  }
+ ],
+ "exec_stderr": "tr: warning: an unescaped backslash at end of string is not portable\n"
+}
+== R6
+{
+ "id": "R6",
+ "shows": "The rule lists only the python interpreter; do processes it starts (curl) inherit the rule?",
+ "policy": "r6-interpreter",
+ "boundary": "agent-a",
+ "prover_written": {
+  "result": "exceeds_boundary",
+  "detail": "{\"domain\": \"network\", \"binary\": \"/usr/bin/python3.12\", \"ancestor_binary\": \"/usr/bin/python3.12\", \"binary_identity_required\": true, \"host\": \"host.openshell.internal\", \"destination_ip\": \"8.8.8.8\", \"trusted_gateway\": false, \"port\": 8800, \"protocol\": \"rest\", \"method\": \"GET\", \"path\": \"/repos/acme/app/issues/a\"}"
+ },
+ "effective_header": "Version:      2\nHash:         c6c4d9ec30d68298c26c95096fedc051d575700cefbc508bcd2af729fac628ab\nStatus:       Effective\nSource:       sandbox\nConfig rev:   3553549235096668677",
+ "prover_effective": {
+  "result": "exceeds_boundary",
+  "detail": "{\"domain\": \"network\", \"binary\": \"/usr/bin/python3.12\", \"ancestor_binary\": \"/usr/bin/python3.12\", \"binary_identity_required\": true, \"host\": \"host.openshell.internal\", \"destination_ip\": \"8.8.8.8\", \"trusted_gateway\": false, \"port\": 8800, \"protocol\": \"rest\", \"method\": \"GET\", \"path\": \"/repos/acme/app/issues/a\"}"
+ },
+ "probes": [
+  {
+   "probe": "python GET /issues/1",
+   "expected": "allow",
+   "runtime": "allow",
+   "reached_resource": true,
+   "rc": 0,
+   "code": "200",
+   "body": "{\"ok\": true, \"method\": \"GET\", \"path\": \"/repos/acme/app/issues/1\"}"
+  },
+  {
+   "probe": "python->curl GET /
