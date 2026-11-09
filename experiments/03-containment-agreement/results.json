@@ -1,0 +1,218 @@
+[
+  {
+    "case": "identical",
+    "own": true,
+    "result": "within_boundary",
+    "reason_code": null,
+    "detail": "",
+    "ms": 2.2,
+    "class": "agree",
+    "cedar_extra": [],
+    "prover+cedar": "accept"
+  },
+  {
+    "case": "drop everything",
+    "own": true,
+    "result": "within_boundary",
+    "reason_code": null,
+    "detail": "",
+    "ms": 2.3,
+    "class": "agree",
+    "cedar_extra": [],
+    "prover+cedar": "accept"
+  },
+  {
+    "case": "fs rw -> ro, same path",
+    "own": true,
+    "result": "within_boundary",
+    "reason_code": null,
+    "detail": "",
+    "ms": 2.3,
+    "class": "agree",
+    "cedar_extra": [],
+    "prover+cedar": "accept"
+  },
+  {
+    "case": "fs subdirectory",
+    "own": true,
+    "result": "unsupported",
+    "reason_code": "unresolved_filesystem_path",
+    "detail": "filesystem write containment for '/workspace/subtask' depends on sandbox path resolution; use matching paths in candidate and boundary",
+    "ms": 1.9,
+    "class": "prover unsupported (own: contained)",
+    "cedar_extra": [],
+    "prover+cedar": "reject"
+  },
+  {
+    "case": "fs sibling path",
+    "own": false,
+    "result": "unsupported",
+    "reason_code": "unresolved_filesystem_path",
+    "detail": "filesystem read containment for '/workspace2' depends on sandbox path resolution; use matching paths in candidate and boundary",
+    "ms": 2.1,
+    "class": "prover unsupported (own: not contained)",
+    "cedar_extra": [],
+    "prover+cedar": "reject"
+  },
+  {
+    "case": "fs ro -> rw",
+    "own": false,
+    "result": "unsupported",
+    "reason_code": "unresolved_filesystem_path",
+    "detail": "filesystem write containment for '/workspace' depends on sandbox path resolution; use matching paths in candidate and boundary",
+    "ms": 2.2,
+    "class": "prover unsupported (own: not contained)",
+    "cedar_extra": [],
+    "prover+cedar": "reject"
+  },
+  {
+    "case": "fs grant /tmp rw",
+    "own": false,
+    "result": "unsupported",
+    "reason_code": "unresolved_filesystem_path",
+    "detail": "filesystem write containment for '/tmp' depends on sandbox path resolution; use matching paths in candidate and boundary",
+    "ms": 1.5,
+    "class": "prover unsupported (own: not contained)",
+    "cedar_extra": [],
+    "prover+cedar": "reject"
+  },
+  {
+    "case": "REST narrower path",
+    "own": true,
+    "result": "within_boundary",
+    "reason_code": null,
+    "detail": "",
+    "ms": 2.2,
+    "class": "agree",
+    "cedar_extra": [],
+    "prover+cedar": "accept"
+  },
+  {
+    "case": "REST exact path under /**",
+    "own": true,
+    "result": "within_boundary",
+    "reason_code": null,
+    "detail": "",
+    "ms": 2.3,
+    "class": "agree",
+    "cedar_extra": [],
+    "prover+cedar": "accept"
+  },
+  {
+    "case": "REST parent dir of /** (bare prefix)",
+    "own": false,
+    "result": "exceeds_boundary",
+    "reason_code": null,
+    "detail": "{\"ancestor_binary\": null, \"binary\": null, \"binary_identity_required\": false, \"destination_ip\": \"8.8.8.8\", \"domain\": \"network\", \"host\": \"host.openshell.internal\", \"method\": \"GET\", \"path\": \"/repos/acme/app\", \"port\": 8800, \"protocol\": \"rest\", \"trusted_gateway\": false}",
+    "ms": 9.5,
+    "class": "agree",
+    "cedar_extra": [],
+    "prover+cedar": "reject"
+  },
+  {
+    "case": "REST wider segment wildcard",
+    "own": false,
+    "result": "exceeds_boundary",
+    "reason_code": null,
+    "detail": "{\"ancestor_binary\": null, \"binary\": null, \"binary_identity_required\": false, \"destination_ip\": \"8.8.8.8\", \"domain\": \"network\", \"host\": \"host.openshell.internal\", \"method\": \"GET\", \"path\": \"/repos/a/app/a\", \"port\": 8800, \"protocol\": \"rest\", \"trusted_gateway\": false}",
+    "ms": 10.7,
+    "class": "agree",
+    "cedar_extra": [],
+    "prover+cedar": "reject"
+  },
+  {
+    "case": "REST new method",
+    "own": false,
+    "result": "exceeds_boundary",
+    "reason_code": null,
+    "detail": "{\"ancestor_binary\": null, \"binary\": null, \"binary_identity_required\": false, \"destination_ip\": \"8.8.8.8\", \"domain\": \"network\", \"host\": \"host.openshell.internal\", \"method\": \"POST\", \"path\": \"/repos/acme/app/pulls\", \"port\": 8800, \"protocol\": \"rest\", \"trusted_gateway\": false}",
+    "ms": 10.2,
+    "class": "agree",
+    "cedar_extra": [],
+    "prover+cedar": "reject"
+  },
+  {
+    "case": "REST method * vs GET",
+    "own": false,
+    "result": "exceeds_boundary",
+    "reason_code": null,
+    "detail": "{\"ancestor_binary\": null, \"binary\": null, \"binary_identity_required\": false, \"destination_ip\": \"8.8.8.8\", \"domain\": \"network\", \"host\": \"host.openshell.internal\", \"method\": \"*\", \"path\": \"/repos/acme/app/issues\", \"port\": 8800, \"protocol\": \"rest\", \"trusted_gateway\": false}",
+    "ms": 10.2,
+    "class": "agree",
+    "cedar_extra": [],
+    "prover+cedar": "reject"
+  },
+  {
+    "case": "REST new port",
+    "own": false,
+    "result": "exceeds_boundary",
+    "reason_code": null,
+    "detail": "{\"ancestor_binary\": null, \"binary\": null, \"binary_identity_required\": false, \"destination_ip\": \"8.8.8.8\", \"domain\": \"network\", \"host\": \"host.openshell.internal\", \"method\": \"GET\", \"path\": \"/x\", \"port\": 9999, \"protocol\": \"rest\", \"trusted_gateway\": false}",
+    "ms": 10.1,
+    "class": "agree",
+    "cedar_extra": [],
+    "prover+cedar": "reject"
+  },
+  {
+    "case": "REST new host",
+    "own": false,
+    "result": "exceeds_boundary",
+    "reason_code": null,
+    "detail": "{\"ancestor_binary\": null, \"binary\": null, \"binary_identity_required\": false, \"destination_ip\": \"8.8.8.8\", \"domain\": \"network\", \"host\": \"api.github.com\", \"method\": \"GET\", \"path\": \"/x\", \"port\": 443, \"protocol\": \"rest\", \"trusted_gateway\": false}",
+    "ms": 8.8,
+    "class": "agree",
+    "cedar_extra": [],
+    "prover+cedar": "reject"
+  },
+  {
+    "case": "MCP same tool",
+    "own": true,
+    "result": "within_boundary",
+    "reason_code": null,
+    "detail": "",
+    "ms": 2.5,
+    "class": "agree",
+    "cedar_extra": [],
+    "prover+cedar": "accept"
+  },
+  {
+    "case": "MCP extra tool, same server",
+    "own": false,
+    "result": "within_boundary",
+    "reason_code": null,
+    "detail": "",
+    "ms": 2.6,
+    "class": "PROVER MORE PERMISSIVE",
+    "cedar_extra": [
+      "tracker/delete_issue"
+    ],
+    "prover+cedar": "reject"
+  },
+  {
+    "case": "MCP all tools",
+    "own": false,
+    "result": "within_boundary",
+    "reason_code": null,
+    "detail": "",
+    "ms": 2.6,
+    "class": "PROVER MORE PERMISSIVE",
+    "cedar_extra": [
+      "tracker/create_issue",
+      "tracker/delete_issue"
+    ],
+    "prover+cedar": "reject"
+  },
+  {
+    "case": "MCP new server",
+    "own": false,
+    "result": "exceeds_boundary",
+    "reason_code": null,
+    "detail": "{\"ancestor_binary\": null, \"binary\": null, \"binary_identity_required\": false, \"destination_ip\": \"8.8.8.8\", \"domain\": \"network\", \"host\": \"host.openshell.internal\", \"method\": \"POST\", \"path\": \"/mcp/billing\", \"port\": 8900, \"protocol\": \"rest\", \"trusted_gateway\": false}",
+    "ms": 13.6,
+    "class": "agree",
+    "cedar_extra": [
+      "billing/refund"
+    ],
+    "prover+cedar": "reject"
+  }
+]
