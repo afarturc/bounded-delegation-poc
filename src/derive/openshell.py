@@ -23,7 +23,9 @@ from dataclasses import dataclass, field
 
 import yaml
 
-from creds.authority import Authority
+from creds.authority import Authority, McpRule
+
+_ANY_MCP = McpRule("*", "*")  # forces the MCP gateway endpoint into platform.endpoints()
 
 SYSTEM_FS = {
     "/usr": "ro", "/lib": "ro", "/etc": "ro", "/var/log": "ro", "/proc": "ro",
@@ -64,6 +66,26 @@ def _endpoint(host: str, port: int, rules: list[tuple[str, str]]) -> dict:
         "host": host, "port": port, "protocol": "rest", "enforcement": "enforce",
         "rules": [{"allow": {"method": m, "path": p}} for m, p in rules],
     }
+
+
+def bind_credentials(policy: dict, platform: Platform, provider: str) -> dict:
+    """Return a copy of `policy` whose platform endpoints carry a credential
+    binding to `provider` (the agent's token).
+
+    The prover does not model credential bindings ('authority outside the
+    initial model'), so containment is proved on the unbound policy and the
+    bindings are added afterwards, only on platform endpoints. The launcher
+    checks that the deployed policy equals proved policy + these bindings.
+    """
+    import copy
+
+    targets = {(e.host, e.port) for e in platform.endpoints(Authority(mcp=(_ANY_MCP,)))}
+    out = copy.deepcopy(policy)
+    for rule in out.get("network_policies", {}).values():
+        for ep in rule["endpoints"]:
+            if (ep["host"], ep["port"]) in targets:
+                ep["credential_binding"] = {"provider": provider}
+    return out
 
 
 def derive_policy(authority: Authority, platform: Platform | None = None) -> dict:

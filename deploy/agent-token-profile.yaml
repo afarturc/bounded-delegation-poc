@@ -1,0 +1,12 @@
+id: poc-agent-token
+display_name: PoC agent token
+description: Per-sandbox token for the delegation service, MCP gateway and resource. Endpointless; bound explicitly in each derived policy.
+category: other
+inference_capable: false
+credentials:
+  - name: agent_token
+    description: Opaque per-agent token issued by the delegation service
+    env_vars: [AGENT_TOKEN]
+    required: true
+    auth_style: bearer
+    header_name: authorization

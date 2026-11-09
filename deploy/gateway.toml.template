@@ -1,0 +1,37 @@
+# OpenShell gateway config for the PoC: registers the delegation interceptor.
+# Installed as ~/.config/openshell/gateway.toml (a regular file, not a symlink).
+# Remove that file and restart openshell-gateway to return to built-in defaults.
+[openshell]
+version = 2
+
+[[openshell.gateway.interceptors]]
+name           = "poc-delegation"
+grpc_endpoint  = "unix://@SOCKET@"
+order          = 10
+failure_policy = "fail_closed"
+binding_policy = "allowlist"
+timeout        = "2s"
+
+[[openshell.gateway.interceptors.bindings]]
+rpc    = "openshell.v1.OpenShell/CreateSandbox"
+phases = ["validate"]
+
+[[openshell.gateway.interceptors.bindings]]
+rpc    = "openshell.v1.OpenShell/UpdateConfig"
+phases = ["validate"]
+
+[[openshell.gateway.interceptors.bindings]]
+rpc    = "openshell.v1.OpenShell/AttachSandboxProvider"
+phases = ["validate"]
+
+[[openshell.gateway.interceptors.bindings]]
+rpc    = "openshell.v1.OpenShell/ApproveDraftChunk"
+phases = ["validate"]
+
+[[openshell.gateway.interceptors.bindings]]
+rpc    = "openshell.v1.OpenShell/ApproveAllDraftChunks"
+phases = ["validate"]
+
+[[openshell.gateway.interceptors.bindings]]
+rpc    = "openshell.v1.OpenShell/EditDraftChunk"
+phases = ["validate"]

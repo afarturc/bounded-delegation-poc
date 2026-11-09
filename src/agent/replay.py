@@ -1,0 +1,80 @@
+"""Replay agent: executes recorded steps inside an OpenShell sandbox.
+
+Standard library only (it runs in the agent image). The token in AGENT_TOKEN is
+an OpenShell placeholder; the supervisor substitutes the real value only on
+platform endpoints, so this process never sees it.
+
+Usage: agent.py <base64url JSON {"steps": [...]}>
+Each step prints one JSON line. Ops:
+  whoami
+  http      {method, url, body?}
+  write     {path}
+  delegate  {name, task, authority, ttl_s?, scenario?}
+  wait      {name, timeout_s?}
+"""
+import base64
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.request
+
+DS = os.environ.get("POC_DS_URL", "http://host.openshell.internal:8700")
+TOKEN = os.environ.get("AGENT_TOKEN", "")
+
+
+def call(method, url, body=None, auth=False):
+    data = json.dumps(body).encode() if body is not None else (b"" if method != "GET" else None)
+    headers = {"Content-Type": "application/json"}
+    if auth:
+        headers["Authorization"] = "Bearer " + TOKEN
+    req = urllib.request.Request(url, data=data, method=method, headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=600) as r:
+            return r.status, r.read().decode()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode()
+    except Exception as e:  # connection refused / EPERM from the sandbox
+        return 0, f"{type(e).__name__}: {e}"
+
+
+def run_step(step):
+    op = step["op"]
+    if op == "whoami":
+        return call("GET", f"{DS}/whoami", auth=True)
+    if op == "http":
+        return call(step["method"], step["url"], step.get("body"))
+    if op == "write":
+        try:
+            with open(step["path"], "w") as f:
+                f.write("x")
+            return 0, "written"
+        except OSError as e:
+            return 1, f"{type(e).__name__}: {e}"
+    if op == "delegate":
+        body = {k: step[k] for k in ("name", "task", "authority") if k in step}
+        body["ttl_s"] = step.get("ttl_s", 300)
+        body["scenario"] = step.get("scenario", {"steps": []})
+        return call("POST", f"{DS}/delegations", body, auth=True)
+    if op == "wait":
+        deadline = time.time() + step.get("timeout_s", 300)
+        while time.time() < deadline:
+            status, body = call("GET", f"{DS}/delegations/{step['name']}", auth=True)
+            if status != 200 or json.loads(body).get("status") in ("exited", "failed", "killed"):
+                return status, body
+            time.sleep(2)
+        return 0, "timeout"
+    return 0, f"unknown op {op}"
+
+
+def main():
+    scenario = json.loads(base64.urlsafe_b64decode(sys.argv[1]))
+    for i, step in enumerate(scenario.get("steps", [])):
+        status, body = run_step(step)
+        print(json.dumps({"step": i, "label": step.get("label", step["op"]), "op": step["op"],
+                          "status": status, "body": body[:1500]}), flush=True)
+
+
+if __name__ == "__main__":
+    main()
