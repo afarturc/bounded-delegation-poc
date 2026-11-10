@@ -97,7 +97,7 @@ Subagent B with read-only access to that module, and opens issues itself.
 
 Estimates are evenings, at full-time-job pace.
 
-Status (2026-11-10): F0–F4 done; F5 next.
+Status (2026-11-10): F0–F5 done; F6 next.
 
 | Phase | Content | Done when | Est. |
 |---|---|---|---|
@@ -106,7 +106,7 @@ Status (2026-11-10): F0–F4 done; F5 next.
 | **F2 Credentials** ✅ | did:key, VC-JWT issue and verify, chain verification, abstract authority containment; unit tests for tampering, amplification, expiry, replay, wrong issuer | Test suite green; chain verifier works offline | 2 |
 | **F3 Derivation + prover** ✅ | Authority → OpenShell YAML and Cedar policy; prover per hop and against the root; signed decision log | Derived policies pass the prover for valid chains and fail for amplified ones | 1–2 |
 | **F4 Orchestration** ✅ | DS creates sandboxes through the OpenShell CLI with the derived policy and providers; `delegate` endpoint; per-sandbox injected credential; sandboxes deleted at the end of the task or on `exp`; gateway interceptor on `CreateSandbox` and `UpdateConfig` | User → A → B runs with replay agents; a policy change without a chain is rejected | 2–3 |
-| **F5 MCP gateway** | MCP proxy, Cedar evaluation with chain context, scenario tools | Tool calls allowed and denied according to the chain | 1–2 |
+| **F5 MCP gateway** ✅ | MCP proxy, Cedar evaluation with chain context, scenario tools | Tool calls allowed and denied according to the chain | 1–2 |
 | **F6 Claude agents** | Agent loop with the Claude API (key injected as an OpenShell provider credential), same tools as replay | Legitimate scenario completes with real agents | 2 |
 | **F7 Attacks and measurements** | Cases in section 4, latency overhead per layer (G5) | Results table: attack → which layer stopped it, or none | 2 |
 | **F8 Demo package** | Update `architecture.html` to the implemented system, add the results, a recorded run and the questions for the supervisor | Ready to send | 1 |
@@ -123,6 +123,8 @@ Deviations found while implementing F0–F4:
 - The gateway sees one principal (`openshell-client`, shared mTLS) for every local caller, so it
   cannot tell the DS from any other client (experiment 04).
 - `policy set --global` is a gateway-wide bypass unless the interceptor denies writes that name no sandbox.
+- F5: the MCP gateway asks the DS (as key custodian) for a holder presentation and re-verifies the
+  chain at use. MCP grants take equality constraints on arguments (`docs/mcp-gateway.md`).
 - Measured: sandbox creation about 0.7–1.6 s, effective-policy verification about 40–60 ms.
 
 Total: about 13–18 evenings. **Possible intermediate meeting after F4**: the whole pipeline
@@ -171,7 +173,10 @@ It costs a k3s or kind cluster plus SPIRE, roughly 3–4 more evenings.
 5. Is SPIFFE/SPIRE on Kubernetes (F9) worth the cost for the thesis?
 6. The gateway authenticates every local client as the same principal. Is an out-of-band
    approval registry acceptable, or should the DS get its own gateway identity (OIDC or mTLS)?
-7. Should the A3 and A7 limits (in-bounds misuse, collusion) be in scope for the thesis or explicitly out of scope?
+7. Authority is delegated per channel (HTTP paths, MCP tools and arguments). The same resource can
+   end up with different bounds on each channel (docs/mcp-gateway.md, finding 1). Should the model
+   be per resource instead?
+8. Should the A3 and A7 limits (in-bounds misuse, collusion) be in scope for the thesis or explicitly out of scope?
 
 ## 6. Risks
 

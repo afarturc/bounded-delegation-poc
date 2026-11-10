@@ -97,7 +97,7 @@ class DS:
         try:
             timings = self.launcher.start(agent.name, deployed, agent.provider, agent_args,
                                           on_exit=lambda run: self.log.append(
-                                              {"kind": "agent_exit", "agent": agent.name, "status": run.status,
+                                              {"kind": "agent_exit", "agent": agent.name, "status": run.result,
                                                "exit_code": run.exit_code}))
         except LaunchError as e:
             self.log.append({"kind": "launch_failed", "agent": agent.name, "reason": str(e)})
@@ -158,13 +158,19 @@ class AgentRequest(BaseModel):
     name: str
 
 
+class PresentationRequest(BaseModel):
+    agent_token: str
+    audience: str
+    nonce: str
+
+
 class TaskRequest(BaseModel):
     name: str
     vc0: str
     scenario: dict
 
 
-def make_app(ds: DS, operator_token: str) -> FastAPI:
+def make_app(ds: DS, operator_token: str, service_token: str | None = None) -> FastAPI:
     app = FastAPI(title="delegation-service")
 
     def operator(authorization: str | None) -> None:
@@ -205,10 +211,25 @@ def make_app(ds: DS, operator_token: str) -> FastAPI:
             return {"status": "unknown"}
         return {"status": run.status, "exit_code": run.exit_code, "stdout": run.stdout[-4000:]}
 
+    @app.post("/internal/presentation")
+    def presentation(req: PresentationRequest, authorization: str | None = Header(None)):
+        """For relying parties on the trusted side (the MCP gateway): the DS, as custodian
+        of the agent's key, presents the agent's chain to the caller's audience and nonce.
+        Sandboxes cannot reach this path (their policy allows only the agent routes)."""
+        if not service_token or (authorization or "") != f"Bearer {service_token}":
+            raise HTTPException(401, "service token required")
+        a = ds.caller(f"Bearer {req.agent_token}")
+        run = ds.launcher.runs.get(a.name)
+        if not a.chain or not run or run.status not in ("starting", "running"):
+            raise HTTPException(401, f"agent {a.name} is not running")
+        from creds.presentation import present
+        return {"chain": a.chain, "presentation": present(a.key, a.chain, req.audience, req.nonce)}
+
     @app.get("/operator/runs")
     def runs(authorization: str | None = Header(None)):
         operator(authorization)
-        return {n: {"status": r.status, "exit_code": r.exit_code, "stdout": r.stdout, "stderr": r.stderr[-1000:]}
+        return {n: {"status": r.status, "exit_code": r.exit_code, "stdout": r.stdout, "stderr": r.stderr[-1000:],
+                    "did": ds.agents[n].key.did if n in ds.agents else None}
                 for n, r in ds.launcher.runs.items()}
 
     return app

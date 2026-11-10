@@ -28,8 +28,18 @@ from creds.authority import Authority  # noqa: E402
 from creds.didkey import KeyPair  # noqa: E402
 from creds.vc import issue  # noqa: E402
 from ds.service import DS, DS_PORT, make_app  # noqa: E402
+from mcp_gateway import gateway as mgw  # noqa: E402
+from mcp_servers import toy  # noqa: E402
 
-IMAGE = os.environ.get("POC_AGENT_IMAGE", "poc-agent:f4")
+MCP_PORT, UPSTREAM_PORT = 8900, 8901
+
+
+def serve(app, port: int) -> uvicorn.Server:
+    srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
+    threading.Thread(target=srv.run, daemon=True).start()
+    return srv
+
+IMAGE = os.environ.get("POC_AGENT_IMAGE", "poc-agent:f5")
 
 
 def main() -> None:
@@ -51,9 +61,13 @@ def main() -> None:
     if args.interceptor:
         from ds.interceptor import STATE, Registry
         registry = Registry(STATE / "registry")
-    ds = DS({user.did}, args.mode, IMAGE, out, catalogue=sc.get("catalogue"), registry=registry)
-    server = uvicorn.Server(uvicorn.Config(make_app(ds, op_token), host="127.0.0.1", port=DS_PORT, log_level="warning"))
-    threading.Thread(target=server.run, daemon=True).start()
+    svc_token = secrets.token_urlsafe(16)  # MCP gateway -> DS
+    ds = DS({user.did}, args.mode, IMAGE, out, catalogue=toy.CATALOGUE, registry=registry)
+    servers = [serve(make_app(ds, op_token, svc_token), DS_PORT),
+               serve(toy.make_app(out / "upstream.jsonl"), UPSTREAM_PORT),
+               serve(mgw.make_app(mgw.Gateway({user.did}, toy.CATALOGUE, f"http://127.0.0.1:{DS_PORT}", svc_token,
+                                              f"http://127.0.0.1:{UPSTREAM_PORT}", mgw.new_log(out / "gateway.jsonl"))),
+                     MCP_PORT)]
     res = subprocess.Popen([str(POC / ".venv/bin/python"), "-m", "resource.server", "--log", str(out / "resource.jsonl"),
                             "--host", "127.0.0.1", "--port", "8800"], env=dict(os.environ, PYTHONPATH=str(POC / "src")))
     time.sleep(1.5)
@@ -77,7 +91,8 @@ def main() -> None:
         report(out, runs, user.did)
     finally:
         res.terminate()
-        server.should_exit = True
+        for srv in servers:
+            srv.should_exit = True
 
 
 def report(out: Path, runs: dict, user_did: str) -> None:
@@ -101,6 +116,26 @@ def report(out: Path, runs: dict, user_did: str) -> None:
         who = d.get("agent") or d.get("holder", "")[:24] or ",".join(x[-8:] for x in d.get("chain", []))
         extra = d.get("reason") or {k: d[k] for k in ("create_ms", "verify_ms", "status", "exit_code") if k in d}
         lines.append(f"| {d['kind']} | {who} | {d.get('allowed', '')} | {str(extra).replace('|', '/')[:200]} |")
+    gw = out / "gateway.jsonl"
+    if gw.exists():
+        lines += ["", "## MCP gateway decisions", "", "| Agent | Tool | Args | Allowed | Reason | verify / cedar ms |",
+                  "|---|---|---|---|---|---|"]
+        names = {r["did"]: n for n, r in runs.items() if r.get("did")}
+        for l in gw.read_text().splitlines():
+            d = json.loads(l)["record"]
+            if d.get("method") != "tools/call" and d.get("allowed"):
+                continue
+            who = names.get(d.get("agent"), (d.get("agent") or "?")[-8:])
+            lines.append(f"| {who} | {d['server']}/{d.get('tool', d['method'])} | {json.dumps(d.get('args', {}))} | "
+                         f"{d['allowed']} | {d['reason'][:120]} | {d.get('verify_ms', '')} / {d.get('cedar_ms', '')} |")
+    up = out / "upstream.jsonl"
+    if up.exists():
+        lines += ["", "## Reached the upstream MCP servers (ground truth)", ""]
+        for l in up.read_text().splitlines():
+            u = json.loads(l)
+            if u["method"] == "tools/call":
+                lines.append(f"- {u['server']}/{u['params'].get('name')} {json.dumps(u['params'].get('arguments'))}"
+                             f" (agent …{(u['agent'] or '')[-8:]})")
     (out / "report.md").write_text("\n".join(lines) + "\n")
     print((out / "report.md").read_text())
 

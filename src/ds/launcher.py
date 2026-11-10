@@ -78,6 +78,7 @@ def diff(a: dict, b: dict) -> list[str]:
 class AgentRun:
     name: str
     status: str = "starting"      # starting | running | exited | failed | killed
+    result: str = ""              # final status, known before cleanup finishes
     exit_code: int | None = None
     stdout: str = ""
     stderr: str = ""
@@ -138,6 +139,7 @@ class Launcher:
             final = "exited"
         except Exception as e:  # timeout or CLI failure
             run.stderr, final = str(e), "failed"
+        run.result = final
         (self.workdir / f"{run.name}.stdout.jsonl").write_text(run.stdout)
         self.stop(run.name, provider)
         if on_exit:

@@ -11,6 +11,8 @@ Each step prints one JSON line. Ops:
   write     {path}
   delegate  {name, task, authority, ttl_s?, scenario?}
   wait      {name, timeout_s?}
+  mcp       {server, tool, args}   tools/call through the MCP gateway
+  mcp_list  {server}               tools/list through the MCP gateway
 """
 import base64
 import json
@@ -21,6 +23,7 @@ import urllib.error
 import urllib.request
 
 DS = os.environ.get("POC_DS_URL", "http://host.openshell.internal:8700")
+MCP = os.environ.get("POC_MCP_URL", "http://host.openshell.internal:8900")
 TOKEN = os.environ.get("AGENT_TOKEN", "")
 
 
@@ -57,6 +60,11 @@ def run_step(step):
         body["ttl_s"] = step.get("ttl_s", 300)
         body["scenario"] = step.get("scenario", {"steps": []})
         return call("POST", f"{DS}/delegations", body, auth=True)
+    if op in ("mcp", "mcp_list"):
+        msg = {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}
+        if op == "mcp":
+            msg.update(method="tools/call", params={"name": step["tool"], "arguments": step.get("args", {})})
+        return call("POST", f"{MCP}/mcp/{step['server']}", msg, auth=True)
     if op == "wait":
         deadline = time.time() + step.get("timeout_s", 300)
         while time.time() < deadline:

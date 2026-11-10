@@ -8,7 +8,9 @@ Grammar (deliberately small):
   fs:   {absolute normalised path: "ro" | "rw"}
   http: [{host, port, method ("GET", ... or "*"), path}]  REST path globs where
         '*' matches one segment and a trailing '/**' matches one or more segments
-  mcp:  [{server, tool ("name" or "*")}]
+  mcp:  [{server, tool ("name" or "*"), args?: {name: string | int}}]  args are equality
+        constraints on the call's arguments; a child must keep every constraint
+        of the grant that covers it (it may add more)
 
 Filesystem containment is lexical: '/workspace/subtask' is inside '/workspace'.
 That is only sound if no component of the path is a symlink that leaves the
@@ -56,6 +58,13 @@ class HttpRule:
 class McpRule:
     server: str
     tool: str
+    args: tuple[tuple[str, str | int], ...] = ()  # sorted (name, required value) pairs
+
+    def to_dict(self) -> dict:
+        d = {"server": self.server, "tool": self.tool}
+        if self.args:
+            d["args"] = dict(self.args)
+        return d
 
 
 @dataclass(frozen=True)
@@ -79,14 +88,20 @@ class Authority:
                 raise AuthorityError(f"bad method {m!r}")
             _check_http_path(r["path"])
             http.append(HttpRule(r["host"].lower(), int(r["port"]), m, r["path"]))
-        mcp = [McpRule(r["server"], r["tool"]) for r in d.get("mcp", [])]
+        mcp = []
+        for r in d.get("mcp", []):
+            args = r.get("args") or {}
+            if not all(isinstance(k, str) and isinstance(v, (str, int)) and not isinstance(v, bool)
+                       for k, v in args.items()):
+                raise AuthorityError(f"mcp args must map names to strings or integers: {args!r}")
+            mcp.append(McpRule(r["server"], r["tool"], tuple(sorted(args.items()))))
         return cls(fs, tuple(http), tuple(mcp))
 
     def to_dict(self) -> dict:
         return {
             "fs": dict(sorted(self.fs.items())),
             "http": [r.__dict__ for r in self.http],
-            "mcp": [r.__dict__ for r in self.mcp],
+            "mcp": [r.to_dict() for r in self.mcp],
         }
 
 
@@ -127,14 +142,16 @@ def _http_covered(r: HttpRule, parent: tuple[HttpRule, ...]) -> bool:
 
 
 def _mcp_covered(r: McpRule, parent: tuple[McpRule, ...]) -> bool:
-    return any(r.server == q.server and (q.tool == "*" or q.tool == r.tool) for q in parent)
+    return any(r.server == q.server and (q.tool == "*" or q.tool == r.tool) and set(q.args) <= set(r.args)
+               for q in parent)
 
 
 def uncovered(child: Authority, parent: Authority) -> list[str]:
     """Return the grants in `child` not contained in `parent` (empty = contained)."""
     out = [f"fs {m} {p}" for p, m in child.fs.items() if not _fs_covered(p, m, parent.fs)]
     out += [f"http {r.method} {r.host}:{r.port}{r.path}" for r in child.http if not _http_covered(r, parent.http)]
-    out += [f"mcp {r.server}/{r.tool}" for r in child.mcp if not _mcp_covered(r, parent.mcp)]
+    out += [f"mcp {r.server}/{r.tool}" + (f" {dict(r.args)}" if r.args else "")
+            for r in child.mcp if not _mcp_covered(r, parent.mcp)]
     return out
 
 
