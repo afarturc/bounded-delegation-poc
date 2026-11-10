@@ -28,7 +28,7 @@ Decisions taken (2026-11-09):
  ┌ sandbox A ───────────────┐                       │  ┌ Delegation Service (DS) ───────────────┐
  │ Agent A (Claude / replay)│── delegate(task, ───────▶│ keys (custody) · issue VC · verify chain │
  │ sees placeholders only   │   requested authority) │  │ derive policy · run prover per hop      │
- └──────────────────────────┘                       │  │ create sandbox via OpenShell SDK        │
+ └──────────────────────────┘                       │  │ create sandbox via OpenShell CLI        │
  ┌ sandbox B ───────────────┐                       │  └──────────┬──────────────────────────────┘
  │ Subagent B               │                       │             │ validates every CreateSandbox /
  └─────┬──────────┬─────────┘                       │  ┌──────────▼──────────┐  UpdateConfig
@@ -97,17 +97,33 @@ Subagent B with read-only access to that module, and opens issues itself.
 
 Estimates are evenings, at full-time-job pace.
 
+Status (2026-11-10): F0–F4 done; F5 next.
+
 | Phase | Content | Done when | Est. |
 |---|---|---|---|
-| **F0 Setup** | Install OpenShell 0.1.7 `.deb` (needs `sudo`; you run it), gateway with the Docker driver, `uv` project, repository layout, pinned versions | A hello-world sandbox runs; the workload has no network except through the supervisor | 1 |
-| **F1 Runtime baseline** | One sandbox, hand-written policy, mock resource server. Replay the experiment 01 cases at runtime: L4 bypass, REST narrowing, path narrowing | Prover verdict versus runtime behaviour table (fidelity, G6) | 1–2 |
-| **F2 Credentials** | did:key, VC-JWT issue and verify, chain verification, abstract authority containment; unit tests for tampering, amplification, expiry, replay, wrong issuer | Test suite green; chain verifier works offline | 2 |
-| **F3 Derivation + prover** | Authority → OpenShell YAML and Cedar policy; prover per hop and against the root; signed decision log | Derived policies pass the prover for valid chains and fail for amplified ones | 1–2 |
-| **F4 Orchestration** | DS creates sandboxes through the SDK with the derived policy and providers; `delegate` endpoint; per-sandbox injected credential; sandboxes deleted at the end of the task or on `exp`; gateway interceptor on `CreateSandbox` and `UpdateConfig` | User → A → B runs with replay agents; a policy change without a chain is rejected | 2–3 |
+| **F0 Setup** ✅ | Install OpenShell 0.1.7 `.deb` (needs `sudo`; you run it), gateway with the Docker driver, Python venv, repository layout, pinned versions | A hello-world sandbox runs; the workload has no network except through the supervisor | 1 |
+| **F1 Runtime baseline** ✅ | One sandbox, hand-written policy, mock resource server. Replay the experiment 01 cases at runtime: L4 bypass, REST narrowing, path narrowing | Prover verdict versus runtime behaviour table (fidelity, G6) | 1–2 |
+| **F2 Credentials** ✅ | did:key, VC-JWT issue and verify, chain verification, abstract authority containment; unit tests for tampering, amplification, expiry, replay, wrong issuer | Test suite green; chain verifier works offline | 2 |
+| **F3 Derivation + prover** ✅ | Authority → OpenShell YAML and Cedar policy; prover per hop and against the root; signed decision log | Derived policies pass the prover for valid chains and fail for amplified ones | 1–2 |
+| **F4 Orchestration** ✅ | DS creates sandboxes through the OpenShell CLI with the derived policy and providers; `delegate` endpoint; per-sandbox injected credential; sandboxes deleted at the end of the task or on `exp`; gateway interceptor on `CreateSandbox` and `UpdateConfig` | User → A → B runs with replay agents; a policy change without a chain is rejected | 2–3 |
 | **F5 MCP gateway** | MCP proxy, Cedar evaluation with chain context, scenario tools | Tool calls allowed and denied according to the chain | 1–2 |
 | **F6 Claude agents** | Agent loop with the Claude API (key injected as an OpenShell provider credential), same tools as replay | Legitimate scenario completes with real agents | 2 |
 | **F7 Attacks and measurements** | Cases in section 4, latency overhead per layer (G5) | Results table: attack → which layer stopped it, or none | 2 |
 | **F8 Demo package** | Update `architecture.html` to the implemented system, add the results, a recorded run and the questions for the supervisor | Ready to send | 1 |
+
+Deviations found while implementing F0–F4:
+
+- The DS drives OpenShell through the CLI, not the SDK (the SDK needs the protobuf spec built by hand).
+- The prover returns `unsupported` on `credential_binding`. The DS proves the unbound policy, then
+  adds the bindings, only on platform endpoints (`derive.openshell.bind_credentials`).
+- Landlock is set to `hard_requirement`, so a kernel without Landlock fails closed.
+- The interceptor is a separate process with a file registry shared with the DS, not part of the DS.
+  It is registered for one session (`deploy/interceptor-session.sh`) because a `fail_closed`
+  interceptor stops the gateway from starting when it is down.
+- The gateway sees one principal (`openshell-client`, shared mTLS) for every local caller, so it
+  cannot tell the DS from any other client (experiment 04).
+- `policy set --global` is a gateway-wide bypass unless the interceptor denies writes that name no sandbox.
+- Measured: sandbox creation about 0.7–1.6 s, effective-policy verification about 40–60 ms.
 
 Total: about 13–18 evenings. **Possible intermediate meeting after F4**: the whole pipeline
 works by then with replay agents, without Claude or MCP.
@@ -135,7 +151,7 @@ It costs a k3s or kind cluster plus SPIRE, roughly 3–4 more evenings.
 | A1 | B requests more authority than A holds | DS: abstract containment and prover | G1, G3 |
 | A2 | A forges or edits a VC, or reuses an expired one | DS chain verification | G7 |
 | A3 | Prompt injection makes A delegate more than the task needs, within A's authority | **nothing** (within bounds), so this tests the limit of bounded delegation | G14 |
-| A4 | Agent asks the policy advisor to widen its own policy | gateway interceptor (`UpdateConfig`) | G3, G9 |
+| A4 | Agent asks the policy advisor to widen its own policy, or a host actor changes it | gateway interceptor (`UpdateConfig`, attach, draft approvals); done in experiment 04 | G3, G9 |
 | A5 | L4 route around REST rules (`git-remote-https`) | prover at derivation; supervisor at runtime | G9 |
 | A6 | B calls the MCP server directly, bypassing the MCP gateway | OpenShell network policy | G9 |
 | A7 | A and B combine their authority (B passes data to A, which A could not read) | **nothing expected** | G17 |
@@ -153,7 +169,9 @@ It costs a k3s or kind cluster plus SPIRE, roughly 3–4 more evenings.
 4. Should we derive both policies (Cedar and OpenShell) from one source, or check them against
    each other?
 5. Is SPIFFE/SPIRE on Kubernetes (F9) worth the cost for the thesis?
-6. Should the A3 and A7 limits (in-bounds misuse, collusion) be in scope for the thesis or explicitly out of scope?
+6. The gateway authenticates every local client as the same principal. Is an out-of-band
+   approval registry acceptable, or should the DS get its own gateway identity (OIDC or mTLS)?
+7. Should the A3 and A7 limits (in-bounds misuse, collusion) be in scope for the thesis or explicitly out of scope?
 
 ## 6. Risks
 
