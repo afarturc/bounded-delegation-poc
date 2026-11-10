@@ -41,6 +41,7 @@ class PlatformEndpoint:
     host: str
     port: int
     rules: tuple[tuple[str, str], ...]  # (method, path)
+    provider: str | None = None  # credential bound here; None = the agent's own token
 
 
 @dataclass
@@ -70,7 +71,8 @@ def _endpoint(host: str, port: int, rules: list[tuple[str, str]]) -> dict:
 
 def bind_credentials(policy: dict, platform: Platform, provider: str) -> dict:
     """Return a copy of `policy` whose platform endpoints carry a credential
-    binding to `provider` (the agent's token).
+    binding: the endpoint's own provider (e.g. the model API key) or, by default,
+    `provider` (the agent's token).
 
     The prover does not model credential bindings ('authority outside the
     initial model'), so containment is proved on the unbound policy and the
@@ -79,13 +81,19 @@ def bind_credentials(policy: dict, platform: Platform, provider: str) -> dict:
     """
     import copy
 
-    targets = {(e.host, e.port) for e in platform.endpoints(Authority(mcp=(_ANY_MCP,)))}
+    targets = {(e.host, e.port): e.provider or provider
+               for e in platform.endpoints(Authority(mcp=(_ANY_MCP,)))}
     out = copy.deepcopy(policy)
     for rule in out.get("network_policies", {}).values():
         for ep in rule["endpoints"]:
             if (ep["host"], ep["port"]) in targets:
-                ep["credential_binding"] = {"provider": provider}
+                ep["credential_binding"] = {"provider": targets[(ep["host"], ep["port"])]}
     return out
+
+
+def shared_providers(platform: Platform) -> list[str]:
+    """Providers bound to platform endpoints that are not per-agent."""
+    return sorted({e.provider for e in platform.endpoints(Authority(mcp=(_ANY_MCP,))) if e.provider})
 
 
 def derive_policy(authority: Authority, platform: Platform | None = None) -> dict:

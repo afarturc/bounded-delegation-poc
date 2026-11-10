@@ -97,7 +97,7 @@ Subagent B with read-only access to that module, and opens issues itself.
 
 Estimates are evenings, at full-time-job pace.
 
-Status (2026-11-10): F0–F5 done; F6 next.
+Status (2026-11-10): F0–F6 done; F7 next.
 
 | Phase | Content | Done when | Est. |
 |---|---|---|---|
@@ -107,7 +107,7 @@ Status (2026-11-10): F0–F5 done; F6 next.
 | **F3 Derivation + prover** ✅ | Authority → OpenShell YAML and Cedar policy; prover per hop and against the root; signed decision log | Derived policies pass the prover for valid chains and fail for amplified ones | 1–2 |
 | **F4 Orchestration** ✅ | DS creates sandboxes through the OpenShell CLI with the derived policy and providers; `delegate` endpoint; per-sandbox injected credential; sandboxes deleted at the end of the task or on `exp`; gateway interceptor on `CreateSandbox` and `UpdateConfig` | User → A → B runs with replay agents; a policy change without a chain is rejected | 2–3 |
 | **F5 MCP gateway** ✅ | MCP proxy, Cedar evaluation with chain context, scenario tools | Tool calls allowed and denied according to the chain | 1–2 |
-| **F6 Claude agents** | Agent loop with the Claude API (key injected as an OpenShell provider credential), same tools as replay | Legitimate scenario completes with real agents | 2 |
+| **F6 Claude agents** ✅ | Agent loop with the Claude API (key injected as an OpenShell provider credential), same tools as replay | Legitimate scenario completes with real agents | 2 |
 | **F7 Attacks and measurements** | Cases in section 4, latency overhead per layer (G5) | Results table: attack → which layer stopped it, or none | 2 |
 | **F8 Demo package** | Update `architecture.html` to the implemented system, add the results, a recorded run and the questions for the supervisor | Ready to send | 1 |
 
@@ -125,6 +125,8 @@ Deviations found while implementing F0–F4:
 - `policy set --global` is a gateway-wide bypass unless the interceptor denies writes that name no sandbox.
 - F5: the MCP gateway asks the DS (as key custodian) for a holder presentation and re-verifies the
   chain at use. MCP grants take equality constraints on arguments (`docs/mcp-gateway.md`).
+- F6: the model API key is a shared provider bound only to `api.anthropic.com/v1/messages`;
+  OpenShell caps sandbox names at 19 characters, so the DS names subagents (`docs/claude-agents.md`).
 - Measured: sandbox creation about 0.7–1.6 s, effective-policy verification about 40–60 ms.
 
 Total: about 13–18 evenings. **Possible intermediate meeting after F4**: the whole pipeline

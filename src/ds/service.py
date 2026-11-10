@@ -32,7 +32,7 @@ from pydantic import BaseModel
 from creds.authority import Authority, AuthorityError
 from creds.didkey import KeyPair
 from creds.vc import issue
-from derive.openshell import Platform, PlatformEndpoint, bind_credentials
+from derive.openshell import Platform, PlatformEndpoint, bind_credentials, shared_providers
 from ds.checker import DecisionLog, check_delegation
 from ds.launcher import LaunchError, Launcher
 
@@ -44,7 +44,11 @@ PLATFORM = Platform(
                                            ("GET", "/delegations/*"))),
     mcp_gateway=(H, int(os.environ.get("POC_MCP_PORT", "8900"))),
 )
-NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,40}$")
+REPLAY_CMD = ("python3", "/usr/local/lib/poc/agent.py")
+CLAUDE_CMD = ("python3", "/usr/local/lib/poc/claude_agent.py")
+MODEL_API = PlatformEndpoint("model", "api.anthropic.com", 443, (("POST", "/v1/messages"),), provider="poc-model-key")
+SANDBOX_NAME_MAX = 19  # OpenShell 0.1.7: "name exceeds maximum length"
+NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,18}$")
 
 
 @dataclass
@@ -63,11 +67,12 @@ class Agent:
 
 class DS:
     def __init__(self, trusted_roots: set[str], mode: str, image: str, run_dir: Path,
-                 catalogue: dict[str, list[str]] | None = None, registry=None):
-        self.roots, self.mode, self.catalogue = trusted_roots, mode, catalogue
+                 catalogue: dict[str, list[str]] | None = None, registry=None,
+                 platform: Platform = PLATFORM, agent_cmd: tuple[str, ...] = REPLAY_CMD):
+        self.roots, self.mode, self.catalogue, self.platform = trusted_roots, mode, catalogue, platform
         self.key = KeyPair.generate()  # signs the decision log
         self.log = DecisionLog(run_dir / "decisions.jsonl", self.key)
-        self.launcher = Launcher(image, ["python3", "/usr/local/lib/poc/agent.py"], run_dir / "sandboxes", registry)
+        self.launcher = Launcher(image, list(agent_cmd), run_dir / "sandboxes", registry)
         self.agents: dict[str, Agent] = {}
         self.by_token: dict[str, str] = {}
         self.lock = threading.Lock()
@@ -84,6 +89,18 @@ class DS:
             self.by_token[a.token] = name
             return a
 
+    def child_name(self, requested: str) -> str:
+        """The DS names subagents: always under the interceptor's 'agent-' scope and
+        within OpenShell's 19-character sandbox-name limit, unique in this run."""
+        base = re.sub(r"[^a-z0-9-]", "-", requested.lower().removeprefix("agent-")).strip("-") or "sub"
+        name = f"agent-{base}"[:SANDBOX_NAME_MAX].rstrip("-")
+        i = 2
+        while name in self.agents:
+            suffix = f"-{i}"
+            name = f"agent-{base}"[:SANDBOX_NAME_MAX - len(suffix)].rstrip("-") + suffix
+            i += 1
+        return name
+
     def caller(self, authorization: str | None) -> Agent:
         tok = (authorization or "").removeprefix("Bearer ").strip()
         name = self.by_token.get(tok)
@@ -92,11 +109,11 @@ class DS:
         return self.agents[name]
 
     def launch(self, agent: Agent, decision, agent_args: list[str]) -> dict:
-        deployed = bind_credentials(decision.policy, PLATFORM, agent.provider)
+        deployed = bind_credentials(decision.policy, self.platform, agent.provider)
         self.launcher.create_provider(agent.provider, agent.token)
         try:
             timings = self.launcher.start(agent.name, deployed, agent.provider, agent_args,
-                                          on_exit=lambda run: self.log.append(
+                                          shared=shared_providers(self.platform), on_exit=lambda run: self.log.append(
                                               {"kind": "agent_exit", "agent": agent.name, "status": run.result,
                                                "exit_code": run.exit_code}))
         except LaunchError as e:
@@ -109,7 +126,7 @@ class DS:
         a = self.agents.get(name)
         if not a or a.chain:
             raise HTTPException(404, "reserve the agent first")
-        d = check_delegation([vc0], self.roots, platform=PLATFORM, mode=self.mode, log=self.log,
+        d = check_delegation([vc0], self.roots, platform=self.platform, mode=self.mode, log=self.log,
                              catalogue=self.catalogue)
         if not d.allowed or d.chain.holder != a.key.did:
             raise HTTPException(403, d.reason if not d.allowed else "vc0 subject is not this agent")
@@ -122,14 +139,14 @@ class DS:
             authority = Authority.from_dict(req.authority)
         except (AuthorityError, KeyError, TypeError) as e:
             raise HTTPException(400, f"bad authority: {e}") from e
-        child = self.reserve(req.name, parent=parent.name)
+        child = self.reserve(self.child_name(req.name), parent=parent.name)
         root = parent.chain[0]
         from creds.jws import decode_unverified
         principal = decode_unverified(root)[1]["iss"]
         vc = issue(parent.key, child.key.did, authority, on_behalf_of=principal, task=req.task,
                    ttl_s=req.ttl_s, parent_token=parent.chain[-1])
         tokens = parent.chain + [vc]
-        d = check_delegation(tokens, self.roots, platform=PLATFORM, mode=self.mode, log=self.log,
+        d = check_delegation(tokens, self.roots, platform=self.platform, mode=self.mode, log=self.log,
                              catalogue=self.catalogue)
         if not d.allowed:
             with self.lock:
@@ -138,7 +155,14 @@ class DS:
             raise HTTPException(403, d.reason)
         child.chain = tokens
         parent.children.append(child.name)
-        timings = self.launch(child, d, [_b64(req.scenario or {"steps": []})])
+        try:
+            timings = self.launch(child, d, [_b64(req.scenario or {"steps": []})])
+        except HTTPException:
+            with self.lock:  # free the name and the token; the issued VC dies unused
+                self.agents.pop(child.name, None)
+                self.by_token.pop(child.token, None)
+            parent.children.remove(child.name)
+            raise
         return {"child": child.name, "did": child.key.did, "prover": d.prover, **timings}
 
 

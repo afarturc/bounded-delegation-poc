@@ -104,16 +104,18 @@ class Launcher:
         return yaml.safe_load(body if sep else out)
 
     def start(self, name: str, policy: dict, provider: str, agent_args: list[str],
-              on_exit=None) -> dict:
+              on_exit=None, shared: list[str] = ()) -> dict:
+        """provider: the agent's own (deleted with the sandbox); shared: platform
+        providers such as the model key (kept)."""
         """Create, verify, then run. Returns timings (ms) for the record."""
         t0 = time.perf_counter()
         pfile = self.workdir / f"{name}.policy.yaml"
         pfile.write_text(to_yaml(policy))
         _run(["openshell", "sandbox", "delete", name], 120, check=False)
         if self.registry:
-            self.registry.approve(name, policy, [provider])
+            self.registry.approve(name, policy, [provider, *shared])
         _run(["openshell", "sandbox", "create", "--name", name, "--from", self.image, "--policy", str(pfile),
-              "--provider", provider, "--detach"], 600)
+              "--provider", provider, *[a for sp in shared for a in ("--provider", sp)], "--detach"], 600)
         t1 = time.perf_counter()
         try:
             eff = self.effective_policy(name)

@@ -27,7 +27,8 @@ import uvicorn  # noqa: E402
 from creds.authority import Authority  # noqa: E402
 from creds.didkey import KeyPair  # noqa: E402
 from creds.vc import issue  # noqa: E402
-from ds.service import DS, DS_PORT, make_app  # noqa: E402
+from derive.openshell import Platform  # noqa: E402
+from ds.service import CLAUDE_CMD, DS, DS_PORT, MODEL_API, PLATFORM, REPLAY_CMD, make_app  # noqa: E402
 from mcp_gateway import gateway as mgw  # noqa: E402
 from mcp_servers import toy  # noqa: E402
 
@@ -39,13 +40,15 @@ def serve(app, port: int) -> uvicorn.Server:
     threading.Thread(target=srv.run, daemon=True).start()
     return srv
 
-IMAGE = os.environ.get("POC_AGENT_IMAGE", "poc-agent:f5")
+IMAGE = os.environ.get("POC_AGENT_IMAGE", "poc-agent:f6")
+KEY_FILE = Path.home() / ".config/poc/anthropic.env"
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("scenario", type=Path)
     ap.add_argument("--mode", default="strict")
+    ap.add_argument("--agents", choices=("replay", "claude"), default="replay")
     ap.add_argument("--interceptor", action="store_true",
                     help="register approvals with the gateway interceptor (deploy/interceptor-session.sh up)")
     args = ap.parse_args()
@@ -61,8 +64,14 @@ def main() -> None:
     if args.interceptor:
         from ds.interceptor import STATE, Registry
         registry = Registry(STATE / "registry")
+    platform, cmd = PLATFORM, REPLAY_CMD
+    if args.agents == "claude":
+        platform = Platform(ds=PLATFORM.ds, mcp_gateway=PLATFORM.mcp_gateway, extra=[MODEL_API])
+        cmd = CLAUDE_CMD
+        model_key_provider()
     svc_token = secrets.token_urlsafe(16)  # MCP gateway -> DS
-    ds = DS({user.did}, args.mode, IMAGE, out, catalogue=toy.CATALOGUE, registry=registry)
+    ds = DS({user.did}, args.mode, IMAGE, out, catalogue=toy.CATALOGUE, registry=registry, platform=platform,
+            agent_cmd=cmd)
     servers = [serve(make_app(ds, op_token, svc_token), DS_PORT),
                serve(toy.make_app(out / "upstream.jsonl"), UPSTREAM_PORT),
                serve(mgw.make_app(mgw.Gateway({user.did}, toy.CATALOGUE, f"http://127.0.0.1:{DS_PORT}", svc_token,
@@ -93,6 +102,20 @@ def main() -> None:
         res.terminate()
         for srv in servers:
             srv.should_exit = True
+
+
+def model_key_provider() -> None:
+    """(Re)create the shared provider holding the model API key. The key is read from
+    KEY_FILE into this process's environment only, and the CLI reads it from there
+    (`--credential NAME`), so it never appears on a command line."""
+    env = dict(os.environ)
+    for line in KEY_FILE.read_text().splitlines():
+        k, _, v = line.partition("=")
+        if k.strip() == "ANTHROPIC_API_KEY":
+            env["ANTHROPIC_API_KEY"] = v.strip()
+    subprocess.run(["openshell", "provider", "delete", MODEL_API.provider], capture_output=True)
+    subprocess.run(["openshell", "provider", "create", "--name", MODEL_API.provider, "--type", "poc-model-key",
+                    "--credential", "ANTHROPIC_API_KEY"], env=env, check=True, capture_output=True)
 
 
 def report(out: Path, runs: dict, user_did: str) -> None:

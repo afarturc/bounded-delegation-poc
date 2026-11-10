@@ -1,0 +1,12 @@
+id: poc-model-key
+display_name: PoC model API key
+description: Anthropic API key for the agents. Endpointless; bound explicitly to api.anthropic.com in each derived policy, so agents see only a placeholder.
+category: other
+inference_capable: false
+credentials:
+  - name: api_key
+    description: Anthropic API key (x-api-key header)
+    env_vars: [ANTHROPIC_API_KEY]
+    required: true
+    auth_style: header
+    header_name: x-api-key
