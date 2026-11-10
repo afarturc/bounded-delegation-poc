@@ -56,8 +56,9 @@ def main() -> None:
     out = POC / "run" / (args.scenario.stem + ("-" + args.agents if args.agents != "replay" else "")
                          + ("-" + args.mode if args.mode != "strict" else ""))
     out.mkdir(parents=True, exist_ok=True)
-    for f in out.glob("*.jsonl"):
+    for f in [*out.glob("*.jsonl"), *out.glob("sandboxes/*.jsonl")]:
         f.unlink()
+    (out / "started").write_text(str(time.time()))  # for scenarios/watch.py
 
     user = KeyPair.generate()  # the principal; stays with the operator
     op_token = secrets.token_urlsafe(16)

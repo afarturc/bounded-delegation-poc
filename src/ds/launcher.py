@@ -147,17 +147,28 @@ class Launcher:
 
     def _exec(self, run: AgentRun, provider: str, agent_args: list[str], on_exit) -> None:
         run.status = "running"
+        out = self.workdir / f"{run.name}.stdout.jsonl"
+        out.write_text("")
         try:
-            p = subprocess.run(["openshell", "sandbox", "exec", "-n", run.name, "--no-login-shell", "--",
-                                *self.agent_cmd, *agent_args], capture_output=True, text=True, timeout=1800)
-            run.exit_code, run.stdout, run.stderr = p.returncode, p.stdout, p.stderr[-2000:]
+            # Stream stdout line by line, so the run can be watched live (scenarios/watch.py).
+            p = subprocess.Popen(["openshell", "sandbox", "exec", "-n", run.name, "--no-login-shell", "--",
+                                  *self.agent_cmd, *agent_args], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                 text=True)
+            err: list[str] = []
+            threading.Thread(target=lambda: err.extend(p.stderr), daemon=True).start()
+            with out.open("a") as f:
+                for line in p.stdout:
+                    run.stdout += line
+                    f.write(line)
+                    f.flush()
+            run.exit_code = p.wait(timeout=1800)
+            run.stderr = "".join(err)[-2000:]
             final = "exited"
         except Exception as e:  # timeout or CLI failure
             run.stderr, final = str(e), "failed"
         if run.expired:
             final = "expired"
         run.result = final
-        (self.workdir / f"{run.name}.stdout.jsonl").write_text(run.stdout)
         self.stop(run.name, provider)
         if on_exit:
             on_exit(run)
