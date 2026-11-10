@@ -50,12 +50,17 @@ def policy_fingerprint_from_proto(pol: dict) -> dict:
         for ep in rule.get("endpoints", []) or []:
             rules = sorted((r.get("allow", {}).get("method", ""), r.get("allow", {}).get("path", ""))
                            for r in ep.get("rules", []) or [])
-            key = f"{ep.get('host')}:{ep.get('port')}"
-            net[key] = {"protocol": ep.get("protocol", ""), "enforcement": ep.get("enforcement", ""),
+            # Observed in 0.1.7 payloads: numbers as floats (8700.0), enforcement as the
+            # enum name (NETWORK_ENFORCEMENT_MODE_ENFORCE).
+            key = f"{ep.get('host')}:{int(ep.get('port', 0))}"
+            enf = ep.get("enforcement", "").removeprefix("NETWORK_ENFORCEMENT_MODE_").lower()
+            net[key] = {"protocol": ep.get("protocol", ""), "enforcement": enf,
                         "rules": [list(r) for r in rules], "binaries": bins,
                         "binding": (ep.get("credentialBinding") or {}).get("provider", "")}
+    proc = pol.get("process") or {}
     return {"ro": sorted(fs.get("readOnly", []) or []), "rw": sorted(fs.get("readWrite", []) or []),
-            "landlock": (pol.get("landlock") or {}).get("compatibility", ""), "network": net}
+            "landlock": (pol.get("landlock") or {}).get("compatibility", ""), "network": net,
+            "process": {"user": str(proc.get("runAsUser", "")), "group": str(proc.get("runAsGroup", ""))}}
 
 
 def fingerprint_yaml(policy: dict) -> dict:
@@ -69,8 +74,10 @@ def fingerprint_yaml(policy: dict) -> dict:
                 "protocol": ep.get("protocol", ""), "enforcement": ep.get("enforcement", ""),
                 "rules": [list(r) for r in rules], "binaries": bins,
                 "binding": (ep.get("credential_binding") or {}).get("provider", "")}
+    proc = policy.get("process") or {}
     return {"ro": sorted(fs.get("read_only", [])), "rw": sorted(fs.get("read_write", [])),
-            "landlock": (policy.get("landlock") or {}).get("compatibility", ""), "network": net}
+            "landlock": (policy.get("landlock") or {}).get("compatibility", ""), "network": net,
+            "process": {"user": str(proc.get("run_as_user", "")), "group": str(proc.get("run_as_group", ""))}}
 
 
 class Registry:
@@ -143,11 +150,11 @@ class Interceptor(gi_grpc.GatewayInterceptorServicer):
                                     log_annotations={"poc.decision": "allow" if allowed else "deny"})
 
     def decide(self, method: str, op: dict) -> tuple[bool, str]:
-        name = op.get("name") or op.get("sandbox") or ""
-        in_scope = name.startswith(self.prefix) or name in self.registry.managed
-        if not in_scope:
-            return True, "outside PoC scope"
+        name = next((op[k] for k in ("name", "sandbox", "sandboxName", "sandboxId") if op.get(k)), "")
+        in_scope = bool(name) and (name.startswith(self.prefix) or name in self.registry.managed)
         if method == CREATE:
+            if not in_scope:
+                return True, "outside PoC scope"
             exp = self.registry.consume(name)
             if not exp:
                 return False, f"no verified delegation for sandbox {name}"
@@ -159,9 +166,12 @@ class Interceptor(gi_grpc.GatewayInterceptorServicer):
             if providers != exp["providers"]:
                 return False, f"providers {providers} differ from approved {exp['providers']}"
             return True, "matches the proved policy"
-        if method in (UPDATE, ATTACH, *DRAFTS):
+        if not name:
+            # Gateway-global policy or settings: it would apply to managed sandboxes too.
+            return False, f"{method} without a sandbox (gateway-global) denied while delegations are enforced"
+        if in_scope:
             return False, f"{method} denied: authority of {name} is fixed by its delegation"
-        return True, "not governed"
+        return True, "outside PoC scope"
 
 
 def serve(registry: Registry, mode: str, socket_path: Path, log: Path) -> grpc.Server:

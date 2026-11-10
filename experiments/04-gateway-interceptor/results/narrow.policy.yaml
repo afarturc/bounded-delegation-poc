@@ -1,0 +1,44 @@
+version: 1
+filesystem_policy:
+  include_workdir: false
+  read_only:
+  - /dev/urandom
+  - /etc
+  - /lib
+  - /proc
+  - /tmp
+  - /usr
+  - /var/log
+  read_write:
+  - /dev/null
+  - /workspace
+landlock:
+  compatibility: hard_requirement
+process:
+  run_as_user: '1000'
+  run_as_group: '1000'
+network_policies:
+  r0_host_openshell_internal_8700:
+    endpoints:
+    - host: host.openshell.internal
+      port: 8700
+      protocol: rest
+      enforcement: enforce
+      rules:
+      - allow:
+          method: GET
+          path: /whoami
+    binaries:
+    - path: /usr/bin/python3.12
+  r1_host_openshell_internal_8800:
+    endpoints:
+    - host: host.openshell.internal
+      port: 8800
+      protocol: rest
+      enforcement: enforce
+      rules:
+      - allow:
+          method: GET
+          path: /repos/acme/app/**
+    binaries:
+    - path: /usr/bin/python3.12

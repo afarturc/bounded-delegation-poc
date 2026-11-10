@@ -85,8 +85,10 @@ class AgentRun:
 
 
 class Launcher:
-    def __init__(self, image: str, agent_cmd: list[str], workdir: Path):
-        self.image, self.agent_cmd, self.workdir = image, agent_cmd, workdir
+    def __init__(self, image: str, agent_cmd: list[str], workdir: Path, registry=None):
+        """registry: ds.interceptor.Registry when the gateway interceptor is up; the
+        launcher then registers each proved policy right before asking for creation."""
+        self.image, self.agent_cmd, self.workdir, self.registry = image, agent_cmd, workdir, registry
         workdir.mkdir(parents=True, exist_ok=True)
         self.runs: dict[str, AgentRun] = {}
 
@@ -107,6 +109,8 @@ class Launcher:
         pfile = self.workdir / f"{name}.policy.yaml"
         pfile.write_text(to_yaml(policy))
         _run(["openshell", "sandbox", "delete", name], 120, check=False)
+        if self.registry:
+            self.registry.approve(name, policy, [provider])
         _run(["openshell", "sandbox", "create", "--name", name, "--from", self.image, "--policy", str(pfile),
               "--provider", provider, "--detach"], 600)
         t1 = time.perf_counter()

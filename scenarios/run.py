@@ -36,6 +36,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("scenario", type=Path)
     ap.add_argument("--mode", default="strict")
+    ap.add_argument("--interceptor", action="store_true",
+                    help="register approvals with the gateway interceptor (deploy/interceptor-session.sh up)")
     args = ap.parse_args()
     sc = json.loads(args.scenario.read_text())
     out = POC / "run" / args.scenario.stem
@@ -45,7 +47,11 @@ def main() -> None:
 
     user = KeyPair.generate()  # the principal; stays with the operator
     op_token = secrets.token_urlsafe(16)
-    ds = DS({user.did}, args.mode, IMAGE, out, catalogue=sc.get("catalogue"))
+    registry = None
+    if args.interceptor:
+        from ds.interceptor import STATE, Registry
+        registry = Registry(STATE / "registry")
+    ds = DS({user.did}, args.mode, IMAGE, out, catalogue=sc.get("catalogue"), registry=registry)
     server = uvicorn.Server(uvicorn.Config(make_app(ds, op_token), host="127.0.0.1", port=DS_PORT, log_level="warning"))
     threading.Thread(target=server.run, daemon=True).start()
     res = subprocess.Popen([str(POC / ".venv/bin/python"), "-m", "resource.server", "--log", str(out / "resource.jsonl"),

@@ -1,0 +1,119 @@
+{
+ "op": {
+  "name": "agent-a",
+  "workspaceScope": {
+   "workspace": "default"
+  },
+  "spec": {
+   "template": {
+    "image": "poc-agent:f4"
+   },
+   "restartPolicy": "SANDBOX_RESTART_POLICY_NEVER",
+   "policy": {
+    "networkPolicies": {
+     "r0_host_openshell_internal_8700": {
+      "name": "r0_host_openshell_internal_8700",
+      "binaries": [
+       {
+        "path": "/usr/bin/python3.12"
+       }
+      ],
+      "endpoints": [
+       {
+        "enforcement": "NETWORK_ENFORCEMENT_MODE_ENFORCE",
+        "ports": [
+         8700.0
+        ],
+        "port": 8700.0,
+        "rules": [
+         {
+          "allow": {
+           "path": "/delegations/*",
+           "method": "GET"
+          }
+         },
+         {
+          "allow": {
+           "path": "/whoami",
+           "method": "GET"
+          }
+         },
+         {
+          "allow": {
+           "path": "/delegations",
+           "method": "POST"
+          }
+         }
+        ],
+        "credentialBinding": {
+         "provider": "tok-agent-a"
+        },
+        "host": "host.openshell.internal",
+        "protocol": "rest"
+       }
+      ]
+     },
+     "r1_host_openshell_internal_8800": {
+      "name": "r1_host_openshell_internal_8800",
+      "binaries": [
+       {
+        "path": "/usr/bin/python3.12"
+       }
+      ],
+      "endpoints": [
+       {
+        "enforcement": "NETWORK_ENFORCEMENT_MODE_ENFORCE",
+        "ports": [
+         8800.0
+        ],
+        "rules": [
+         {
+          "allow": {
+           "path": "/repos/acme/app/**",
+           "method": "GET"
+          }
+         },
+         {
+          "allow": {
+           "path": "/repos/acme/app/issues",
+           "method": "POST"
+          }
+         }
+        ],
+        "port": 8800.0,
+        "host": "host.openshell.internal",
+        "protocol": "rest"
+       }
+      ]
+     }
+    },
+    "process": {
+     "runAsUser": "1000",
+     "runAsGroup": "1000"
+    },
+    "filesystem": {
+     "readWrite": [
+      "/dev/null",
+      "/workspace"
+     ],
+     "readOnly": [
+      "/dev/urandom",
+      "/etc",
+      "/lib",
+      "/proc",
+      "/tmp",
+      "/usr",
+      "/var/log"
+     ]
+    },
+    "landlock": {
+     "compatibility": "hard_requirement"
+    },
+    "version": 1.0
+   },
+   "providers": [
+    "tok-agent-a"
+   ]
+  }
+ }
+}

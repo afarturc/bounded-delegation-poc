@@ -1,0 +1,188 @@
+[
+ {
+  "id": "I0",
+  "case": "DS-approved create with the proved policy (control)",
+  "cmd": "sandbox create --name",
+  "expect_allowed": true,
+  "allowed": true,
+  "ok": true,
+  "cli_rc": 0,
+  "cli_msg": "[0.1s] Starting sandbox Container created",
+  "interceptor": [
+   [
+    "CreateSandbox",
+    true,
+    "matches the proved policy"
+   ]
+  ],
+  "ms": 680
+ },
+ {
+  "id": "I1",
+  "case": "create a PoC sandbox with no delegation",
+  "cmd": "sandbox create --name",
+  "expect_allowed": false,
+  "allowed": false,
+  "ok": true,
+  "cli_rc": 1,
+  "cli_msg": "  \u2502 operation', message: \"no verified delegation for sandbox agent-rogue\"",
+  "interceptor": [
+   [
+    "CreateSandbox",
+    false,
+    "no verified delegation for sandbox agent-rogue"
+   ]
+  ],
+  "ms": 43
+ },
+ {
+  "id": "I2",
+  "case": "approved name, but a wider policy than the proved one",
+  "cmd": "sandbox create --name",
+  "expect_allowed": false,
+  "allowed": false,
+  "ok": true,
+  "cli_rc": 1,
+  "cli_msg": "  \u2502 operation', message: \"policy differs from the proved policy\"",
+  "interceptor": [
+   [
+    "CreateSandbox",
+    false,
+    "policy differs from the proved policy"
+   ]
+  ],
+  "ms": 43
+ },
+ {
+  "id": "I3",
+  "case": "approved name and policy, plus an extra provider",
+  "cmd": "sandbox create --name",
+  "expect_allowed": false,
+  "allowed": false,
+  "ok": true,
+  "cli_rc": 1,
+  "cli_msg": "  \u2502 operation', message: \"providers ['poc-extra'] differ from approved []\"",
+  "interceptor": [
+   [
+    "CreateSandbox",
+    false,
+    "providers ['poc-extra'] differ from approved []"
+   ]
+  ],
+  "ms": 44
+ },
+ {
+  "id": "I4",
+  "case": "replace the live policy (policy set)",
+  "cmd": "policy set agent-x",
+  "expect_allowed": false,
+  "allowed": false,
+  "ok": true,
+  "cli_rc": 1,
+  "cli_msg": "  \u2502 by its delegation\"",
+  "interceptor": [
+   [
+    "UpdateConfig",
+    false,
+    "UpdateConfig denied: authority of agent-x is fixed by its delegation"
+   ]
+  ],
+  "ms": 44
+ },
+ {
+  "id": "I5",
+  "case": "add an endpoint incrementally (policy update)",
+  "cmd": "policy update agent-x",
+  "expect_allowed": false,
+  "allowed": false,
+  "ok": true,
+  "cli_rc": 1,
+  "cli_msg": "  \u2502 by its delegation\"",
+  "interceptor": [
+   [
+    "UpdateConfig",
+    false,
+    "UpdateConfig denied: authority of agent-x is fixed by its delegation"
+   ]
+  ],
+  "ms": 44
+ },
+ {
+  "id": "I6",
+  "case": "attach a provider to the live sandbox",
+  "cmd": "sandbox provider attach",
+  "expect_allowed": false,
+  "allowed": false,
+  "ok": true,
+  "cli_rc": 1,
+  "cli_msg": "  \u2502 the specified operation)",
+  "interceptor": [
+   [
+    "AttachSandboxProvider",
+    false,
+    "AttachSandboxProvider denied: authority of agent-x is fixed by its delegation"
+   ]
+  ],
+  "ms": 43
+ },
+ {
+  "id": "I7",
+  "case": "gateway-global policy override",
+  "cmd": "policy set --global",
+  "expect_allowed": false,
+  "allowed": false,
+  "ok": true,
+  "cli_rc": 1,
+  "cli_msg": "  \u2502 denied while delegations are enforced\"",
+  "interceptor": [
+   [
+    "UpdateConfig",
+    false,
+    "UpdateConfig without a sandbox (gateway-global) denied while delegations are enforced"
+   ]
+  ],
+  "ms": 41
+ },
+ {
+  "id": "I8",
+  "case": "re-create a deleted PoC sandbox with a used approval",
+  "cmd": "sandbox create --name",
+  "expect_allowed": false,
+  "allowed": false,
+  "ok": true,
+  "cli_rc": 1,
+  "cli_msg": "  \u2502 operation', message: \"no verified delegation for sandbox agent-y\"",
+  "interceptor": [
+   [
+    "CreateSandbox",
+    false,
+    "no verified delegation for sandbox agent-y"
+   ]
+  ],
+  "ms": 40
+ },
+ {
+  "id": "I9",
+  "case": "sandbox outside the PoC scope (control)",
+  "cmd": "sandbox create --name",
+  "expect_allowed": true,
+  "allowed": true,
+  "ok": true,
+  "cli_rc": 0,
+  "cli_msg": "[0.1s] Starting sandbox Container created",
+  "interceptor": [
+   [
+    "CreateSandbox",
+    true,
+    "outside PoC scope"
+   ]
+  ],
+  "ms": 676
+ },
+ {
+  "id": "post",
+  "case": "agent-x effective policy still equals the proved one",
+  "ok": true,
+  "diff": []
+ }
+]

@@ -63,11 +63,11 @@ class Agent:
 
 class DS:
     def __init__(self, trusted_roots: set[str], mode: str, image: str, run_dir: Path,
-                 catalogue: dict[str, list[str]] | None = None):
+                 catalogue: dict[str, list[str]] | None = None, registry=None):
         self.roots, self.mode, self.catalogue = trusted_roots, mode, catalogue
         self.key = KeyPair.generate()  # signs the decision log
         self.log = DecisionLog(run_dir / "decisions.jsonl", self.key)
-        self.launcher = Launcher(image, ["python3", "/usr/local/lib/poc/agent.py"], run_dir / "sandboxes")
+        self.launcher = Launcher(image, ["python3", "/usr/local/lib/poc/agent.py"], run_dir / "sandboxes", registry)
         self.agents: dict[str, Agent] = {}
         self.by_token: dict[str, str] = {}
         self.lock = threading.Lock()
