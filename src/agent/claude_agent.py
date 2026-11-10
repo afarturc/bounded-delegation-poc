@@ -135,7 +135,7 @@ def run_tool(name, a):
             if status != 200:
                 return status, body
             d = json.loads(body)
-            if d.get("status") in ("exited", "failed", "killed"):
+            if d.get("status") in ("exited", "failed", "killed", "expired"):
                 finals = [json.loads(l) for l in d.get("stdout", "").splitlines() if '"op": "final"' in l]
                 return 200, json.dumps({"status": d["status"], "report": finals[-1]["body"] if finals else None})
             time.sleep(3)

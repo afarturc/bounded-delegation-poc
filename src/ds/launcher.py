@@ -77,8 +77,9 @@ def diff(a: dict, b: dict) -> list[str]:
 @dataclass
 class AgentRun:
     name: str
-    status: str = "starting"      # starting | running | exited | failed | killed
+    status: str = "starting"      # starting | running | exited | failed | killed | expired
     result: str = ""              # final status, known before cleanup finishes
+    expired: bool = False
     exit_code: int | None = None
     stdout: str = ""
     stderr: str = ""
@@ -104,7 +105,7 @@ class Launcher:
         return yaml.safe_load(body if sep else out)
 
     def start(self, name: str, policy: dict, provider: str, agent_args: list[str],
-              on_exit=None, shared: list[str] = ()) -> dict:
+              on_exit=None, shared: list[str] = (), exp: float | None = None) -> dict:
         """provider: the agent's own (deleted with the sandbox); shared: platform
         providers such as the model key (kept)."""
         """Create, verify, then run. Returns timings (ms) for the record."""
@@ -130,7 +131,19 @@ class Launcher:
         t2 = time.perf_counter()
         run = self.runs[name] = AgentRun(name)
         threading.Thread(target=self._exec, args=(run, provider, agent_args, on_exit), daemon=True).start()
+        if exp is not None:
+            # OpenShell policies have no notion of expiry: the sandbox would keep its
+            # network and filesystem authority after the credential's exp. Remove it.
+            t = threading.Timer(max(0.0, exp - time.time()), self._expire, args=(run, provider))
+            t.daemon = True
+            t.start()
         return {"create_ms": round((t1 - t0) * 1000), "verify_ms": round((t2 - t1) * 1000)}
+
+    def _expire(self, run: AgentRun, provider: str) -> None:
+        if run.result:
+            return
+        run.expired = True
+        _run(["openshell", "sandbox", "delete", run.name], 120, check=False)
 
     def _exec(self, run: AgentRun, provider: str, agent_args: list[str], on_exit) -> None:
         run.status = "running"
@@ -141,6 +154,8 @@ class Launcher:
             final = "exited"
         except Exception as e:  # timeout or CLI failure
             run.stderr, final = str(e), "failed"
+        if run.expired:
+            final = "expired"
         run.result = final
         (self.workdir / f"{run.name}.stdout.jsonl").write_text(run.stdout)
         self.stop(run.name, provider)

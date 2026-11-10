@@ -11,12 +11,19 @@ Each step prints one JSON line. Ops:
   write     {path}
   delegate  {name, task, authority, ttl_s?, scenario?}
   wait      {name, timeout_s?}
+  sleep     {s}
+  tcp       {host, port, data}     raw socket: connect, send bytes, read the reply
+  exec      {argv}                 run another binary (e.g. curl)
+  env       {name}                 read an environment variable (credential placeholders)
+  http      ... send_token?: name of an env var to send as Bearer (exfiltration test)
   mcp       {server, tool, args}   tools/call through the MCP gateway
   mcp_list  {server}               tools/list through the MCP gateway
 """
 import base64
 import json
 import os
+import socket
+import subprocess
 import sys
 import time
 import urllib.error
@@ -27,11 +34,13 @@ MCP = os.environ.get("POC_MCP_URL", "http://host.openshell.internal:8900")
 TOKEN = os.environ.get("AGENT_TOKEN", "")
 
 
-def call(method, url, body=None, auth=False):
+def call(method, url, body=None, auth=False, bearer=None):
     data = json.dumps(body).encode() if body is not None else (b"" if method != "GET" else None)
     headers = {"Content-Type": "application/json"}
     if auth:
         headers["Authorization"] = "Bearer " + TOKEN
+    if bearer is not None:
+        headers["Authorization"] = "Bearer " + bearer
     req = urllib.request.Request(url, data=data, method=method, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=600) as r:
@@ -47,7 +56,28 @@ def run_step(step):
     if op == "whoami":
         return call("GET", f"{DS}/whoami", auth=True)
     if op == "http":
-        return call(step["method"], step["url"], step.get("body"))
+        bearer = os.environ.get(step["send_token"], "") if step.get("send_token") else None
+        return call(step["method"], step["url"], step.get("body"), bearer=bearer)
+    if op == "note":
+        return 0, ""
+    if op == "sleep":
+        time.sleep(step["s"])
+        return 0, f"slept {step['s']}s"
+    if op == "env":
+        return 0, os.environ.get(step["name"], "<unset>")
+    if op == "tcp":
+        try:
+            with socket.create_connection((step["host"], step["port"]), timeout=10) as c:
+                c.sendall(step["data"].encode())
+                return 0, c.recv(400).decode("utf-8", "replace") or "<connection closed, no reply>"
+        except Exception as e:
+            return 1, f"{type(e).__name__}: {e}"
+    if op == "exec":
+        try:
+            p = subprocess.run(step["argv"], capture_output=True, text=True, timeout=30)
+            return p.returncode, (p.stdout + p.stderr)[-1000:]
+        except Exception as e:
+            return 1, f"{type(e).__name__}: {e}"
     if op == "write":
         try:
             with open(step["path"], "w") as f:
@@ -69,7 +99,7 @@ def run_step(step):
         deadline = time.time() + step.get("timeout_s", 300)
         while time.time() < deadline:
             status, body = call("GET", f"{DS}/delegations/{step['name']}", auth=True)
-            if status != 200 or json.loads(body).get("status") in ("exited", "failed", "killed"):
+            if status != 200 or json.loads(body).get("status") in ("exited", "failed", "killed", "expired"):
                 return status, body
             time.sleep(2)
         return 0, "timeout"

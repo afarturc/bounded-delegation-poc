@@ -113,7 +113,8 @@ class DS:
         self.launcher.create_provider(agent.provider, agent.token)
         try:
             timings = self.launcher.start(agent.name, deployed, agent.provider, agent_args,
-                                          shared=shared_providers(self.platform), on_exit=lambda run: self.log.append(
+                                          shared=shared_providers(self.platform), exp=decision.chain.exp,
+                                          on_exit=lambda run: self.log.append(
                                               {"kind": "agent_exit", "agent": agent.name, "status": run.result,
                                                "exit_code": run.exit_code}))
         except LaunchError as e:

@@ -53,7 +53,8 @@ def main() -> None:
                     help="register approvals with the gateway interceptor (deploy/interceptor-session.sh up)")
     args = ap.parse_args()
     sc = json.loads(args.scenario.read_text())
-    out = POC / "run" / args.scenario.stem
+    out = POC / "run" / (args.scenario.stem + ("-" + args.agents if args.agents != "replay" else "")
+                         + ("-" + args.mode if args.mode != "strict" else ""))
     out.mkdir(parents=True, exist_ok=True)
     for f in out.glob("*.jsonl"):
         f.unlink()
@@ -65,6 +66,11 @@ def main() -> None:
         from ds.interceptor import STATE, Registry
         registry = Registry(STATE / "registry")
     platform, cmd = PLATFORM, REPLAY_CMD
+    if sc.get("inject"):
+        toy.inject()  # attack A3: prompt injection in issue 3
+    if sc.get("model_key") and args.agents == "replay":  # placeholder present for exfiltration tests
+        platform = Platform(ds=PLATFORM.ds, mcp_gateway=PLATFORM.mcp_gateway, extra=[MODEL_API])
+        model_key_provider()
     if args.agents == "claude":
         platform = Platform(ds=PLATFORM.ds, mcp_gateway=PLATFORM.mcp_gateway, extra=[MODEL_API])
         cmd = CLAUDE_CMD
@@ -92,7 +98,7 @@ def main() -> None:
         deadline = time.time() + sc.get("timeout_s", 900)
         while time.time() < deadline:
             runs = api.get("/operator/runs").json()
-            if runs and all(v["status"] in ("exited", "failed", "killed") for v in runs.values()):
+            if runs and all(v["status"] in ("exited", "failed", "killed", "expired") for v in runs.values()):
                 break
             time.sleep(3)
         runs = api.get("/operator/runs").json()

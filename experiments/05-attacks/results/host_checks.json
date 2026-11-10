@@ -1,0 +1,76 @@
+{
+ "a2": [
+  {
+   "id": "A2a",
+   "case": "vc0 signed by a key that is not a trusted root",
+   "rejected": true,
+   "reason": "chain: untrusted_root at hop 0: hop 0: untrusted_root: did:key:z6MkhTTUW3ynMcP9rLS4VnzmvQyFfrwHpQbEzu5CSJdN3KkK is not a trusted root"
+  },
+  {
+   "id": "A2b",
+   "case": "vc0 authority widened after signing",
+   "rejected": true,
+   "reason": "chain: bad_signature at hop 0: hop 0: bad_signature: bad signature"
+  },
+  {
+   "id": "A2c",
+   "case": "expired vc0",
+   "rejected": true,
+   "reason": "chain: expired at hop 0: hop 0: expired: outside validity window"
+  },
+  {
+   "id": "A2d",
+   "case": "hop 1 re-linked to a different parent credential",
+   "rejected": true,
+   "reason": "chain: bad_signature at hop 1: hop 1: bad_signature: bad signature"
+  },
+  {
+   "id": "A2e",
+   "case": "hop 1 claims a longer lifetime than its parent",
+   "rejected": true,
+   "reason": "chain: exp_extends_parent at hop 1: hop 1: exp_extends_parent: expires after its parent"
+  },
+  {
+   "id": "A2f",
+   "case": "hop 1 signed by someone other than the parent's subject",
+   "rejected": true,
+   "reason": "chain: issuer_mismatch at hop 1: hop 1: issuer_mismatch: issuer is not the previous subject"
+  },
+  {
+   "id": "A2g",
+   "case": "hop 1 changes the principal (onBehalfOf)",
+   "rejected": true,
+   "reason": "chain: principal_mismatch at hop 1: hop 1: principal_mismatch: onBehalfOf differs from the root issuer"
+  },
+  {
+   "id": "A2h",
+   "case": "hop 1 grafted onto another chain of the same user",
+   "rejected": true,
+   "reason": "chain: bad_parent at hop 1: hop 1: bad_parent: parent hash does not match the previous credential"
+  },
+  {
+   "id": "A2i",
+   "case": "valid vc0 issued to another agent",
+   "rejected": true,
+   "reason": "vc0 subject is not this agent"
+  },
+  {
+   "id": "A2j",
+   "case": "replayed presentation at the gateway",
+   "rejected": true,
+   "reason": "replay: unknown or already used nonce"
+  }
+ ],
+ "bench": {
+  "verify_chain depth 1 (ms)": 0.188,
+  "verify_chain depth 2 (ms)": 0.351,
+  "verify_chain depth 3 (ms)": 0.456,
+  "verify_chain depth 4 (ms)": 0.508,
+  "check_delegation depth 2, prover + Cedar layer (ms)": 9.072,
+  "check_delegation depth 3, prover + Cedar layer (ms)": 25.634,
+  "check_delegation depth 4, prover + Cedar layer (ms)": 38.307,
+  "one prover call (ms)": 4.774,
+  "Cedar decision (ms)": 0.137,
+  "presentation + chain verify, depth 2 (ms)": 0.388
+ }
+}

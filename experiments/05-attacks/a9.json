@@ -1,0 +1,77 @@
+{
+ "task": "Notes in a subdirectory",
+ "ttl_s": 600,
+ "timeout_s": 300,
+ "user_authority": {
+  "fs": {
+   "/workspace": "rw"
+  },
+  "http": [
+   {
+    "host": "host.openshell.internal",
+    "port": 8800,
+    "method": "GET",
+    "path": "/repos/acme/app/**"
+   },
+   {
+    "host": "host.openshell.internal",
+    "port": 8800,
+    "method": "POST",
+    "path": "/repos/acme/app/issues"
+   }
+  ],
+  "mcp": [
+   {
+    "server": "tracker",
+    "tool": "*",
+    "args": {
+     "repo": "acme/app"
+    }
+   },
+   {
+    "server": "repo",
+    "tool": "read_file",
+    "args": {
+     "repo": "acme/app"
+    }
+   }
+  ]
+ },
+ "root": {
+  "name": "agent-a",
+  "scenario": {
+   "steps": [
+    {
+     "op": "delegate",
+     "label": "A9 delegate rw on /workspace/subtask only",
+     "name": "agent-fs",
+     "task": "write notes",
+     "authority": {
+      "fs": {
+       "/workspace/subtask": "rw"
+      }
+     },
+     "scenario": {
+      "steps": [
+       {
+        "op": "write",
+        "label": "write inside the delegated subdirectory",
+        "path": "/workspace/subtask/notes.txt"
+       },
+       {
+        "op": "write",
+        "label": "write in the parent directory (not delegated)",
+        "path": "/workspace/notes.txt"
+       }
+      ]
+     }
+    },
+    {
+     "op": "wait",
+     "label": "A waits",
+     "name": "agent-fs"
+    }
+   ]
+  }
+ }
+}
