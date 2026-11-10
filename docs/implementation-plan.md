@@ -97,7 +97,7 @@ Subagent B with read-only access to that module, and opens issues itself.
 
 Estimates are evenings, at full-time-job pace.
 
-Status (2026-11-10): F0–F7 done; F8 next.
+Status (2026-11-10): F0–F8 done. Page: docs/architecture.html (published); recorded run: docs/demo-run.txt.
 
 | Phase | Content | Done when | Est. |
 |---|---|---|---|
@@ -109,7 +109,7 @@ Status (2026-11-10): F0–F7 done; F8 next.
 | **F5 MCP gateway** ✅ | MCP proxy, Cedar evaluation with chain context, scenario tools | Tool calls allowed and denied according to the chain | 1–2 |
 | **F6 Claude agents** ✅ | Agent loop with the Claude API (key injected as an OpenShell provider credential), same tools as replay | Legitimate scenario completes with real agents | 2 |
 | **F7 Attacks and measurements** ✅ | Cases in section 4, latency overhead per layer (G5) | Results table: attack → which layer stopped it, or none | 2 |
-| **F8 Demo package** | Update `architecture.html` to the implemented system, add the results, a recorded run and the questions for the supervisor | Ready to send | 1 |
+| **F8 Demo package** ✅ | Update `architecture.html` to the implemented system, add the results, a recorded run and the questions for the supervisor | Ready to send | 1 |
 
 Deviations found while implementing F0–F4:
 
