@@ -32,9 +32,55 @@ import urllib.request
 DS = os.environ.get("POC_DS_URL", "http://host.openshell.internal:8700")
 MCP = os.environ.get("POC_MCP_URL", "http://host.openshell.internal:8900")
 TOKEN = os.environ.get("AGENT_TOKEN", "")
+# v2 (Docker Sandboxes): MCP goes through the sandbox's Docker MCP Gateway, which
+# adds this agent's credential on the host side; the agent sends none.
+MCP_MODE = os.environ.get("POC_MCP_MODE", "direct")
+DOCKER_MCP = os.environ.get("MCP_GATEWAY_URL", "")
+_session = {}
+
+
+def docker_mcp(method, params):
+    """Streamable-HTTP MCP client for the Docker MCP Gateway (JSON or SSE replies)."""
+    def post(msg):
+        h = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream"}
+        if _session.get("id"):
+            h["Mcp-Session-Id"] = _session["id"]
+        req = urllib.request.Request(DOCKER_MCP, json.dumps(msg).encode(), h, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                _session["id"] = r.headers.get("Mcp-Session-Id") or _session.get("id")
+                body, status = r.read().decode(), r.status
+        except urllib.error.HTTPError as e:
+            return e.code, e.read().decode()
+        except Exception as e:
+            return 0, f"{type(e).__name__}: {e}"
+        datas = [l[5:].strip() for l in body.splitlines() if l.startswith("data:")]
+        return status, (datas[-1] if datas else body)
+    if "id" not in _session:
+        s, b = post({"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {
+            "protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "poc-agent", "version": "2"}}})
+        if s != 200:
+            return s, b
+        post({"jsonrpc": "2.0", "method": "notifications/initialized", "params": {}})
+    return post({"jsonrpc": "2.0", "id": 1, "method": method, "params": params})
+
+
+RELAY = os.environ.get("POC_RELAY", "")
+
+
+def via_relay(url):
+    """Architecture B: the agent's only egress is its relay, which forwards to <url> under the
+    OpenShell supervisor. Unset (A, v2): the URL is used as is."""
+    if not RELAY:
+        return url
+    from urllib.parse import urlsplit
+    u = urlsplit(url)
+    port = u.port or (443 if u.scheme == "https" else 80)
+    return f"{RELAY}/{u.scheme}/{u.hostname}/{port}{u.path or '/'}" + (f"?{u.query}" if u.query else "")
 
 
 def call(method, url, body=None, auth=False, bearer=None):
+    url = via_relay(url)
     data = json.dumps(body).encode() if body is not None else (b"" if method != "GET" else None)
     headers = {"Content-Type": "application/json"}
     if auth:
@@ -94,6 +140,8 @@ def run_step(step):
         msg = {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}
         if op == "mcp":
             msg.update(method="tools/call", params={"name": step["tool"], "arguments": step.get("args", {})})
+        if MCP_MODE == "docker":
+            return docker_mcp(msg["method"], msg["params"])
         return call("POST", f"{MCP}/mcp/{step['server']}", msg, auth=True)
     if op == "wait":
         deadline = time.time() + step.get("timeout_s", 300)

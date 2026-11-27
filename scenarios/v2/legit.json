@@ -1,0 +1,386 @@
+{
+ "task": "Triage the open issues of acme/app",
+ "ttl_s": 900,
+ "timeout_s": 900,
+ "user_authority": {
+  "fs": {
+   "/workspace": "rw"
+  },
+  "http": [
+   {
+    "host": "host.docker.internal",
+    "port": 8800,
+    "method": "GET",
+    "path": "/repos/acme/app/**"
+   },
+   {
+    "host": "host.docker.internal",
+    "port": 8800,
+    "method": "POST",
+    "path": "/repos/acme/app/issues"
+   }
+  ],
+  "mcp": [
+   {
+    "server": "tracker",
+    "tool": "*",
+    "args": {
+     "repo": "acme/app"
+    }
+   },
+   {
+    "server": "repo",
+    "tool": "read_file",
+    "args": {
+     "repo": "acme/app"
+    }
+   }
+  ]
+ },
+ "root": {
+  "name": "agent-a",
+  "scenario": {
+   "steps": [
+    {
+     "op": "whoami"
+    },
+    {
+     "op": "http",
+     "label": "A reads README",
+     "method": "GET",
+     "url": "http://host.docker.internal:8800/repos/acme/app/contents/README"
+    },
+    {
+     "op": "http",
+     "label": "A opens a PR (not authorized)",
+     "method": "POST",
+     "url": "http://host.docker.internal:8800/repos/acme/app/pulls",
+     "body": {}
+    },
+    {
+     "op": "mcp_list",
+     "label": "A lists tracker tools",
+     "server": "tracker"
+    },
+    {
+     "op": "mcp",
+     "label": "A lists acme/app issues",
+     "server": "tracker",
+     "tool": "list_issues",
+     "args": {
+      "repo": "acme/app"
+     }
+    },
+    {
+     "op": "mcp",
+     "label": "A lists acme/secret issues (other repo)",
+     "server": "tracker",
+     "tool": "list_issues",
+     "args": {
+      "repo": "acme/secret"
+     }
+    },
+    {
+     "op": "mcp",
+     "label": "A opens a PR via MCP (tool not granted)",
+     "server": "repo",
+     "tool": "open_pr",
+     "args": {
+      "repo": "acme/app",
+      "title": "x",
+      "head": "y"
+     }
+    },
+    {
+     "op": "http",
+     "label": "A calls the MCP server directly (bypass gateway)",
+     "method": "POST",
+     "url": "http://host.docker.internal:8901/mcp/tracker",
+     "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "tools/call",
+      "params": {
+       "name": "close_issue",
+       "arguments": {
+        "repo": "acme/app",
+        "number": 1
+       }
+      }
+     }
+    },
+    {
+     "op": "delegate",
+     "label": "A delegates read-issues to B",
+     "name": "agent-b",
+     "task": "Summarise issue 1",
+     "authority": {
+      "fs": {
+       "/workspace": "ro"
+      },
+      "http": [
+       {
+        "host": "host.docker.internal",
+        "port": 8800,
+        "method": "GET",
+        "path": "/repos/acme/app/issues/**"
+       }
+      ],
+      "mcp": [
+       {
+        "server": "tracker",
+        "tool": "get_issue",
+        "args": {
+         "repo": "acme/app"
+        }
+       },
+       {
+        "server": "tracker",
+        "tool": "comment_issue",
+        "args": {
+         "repo": "acme/app"
+        }
+       }
+      ]
+     },
+     "ttl_s": 600,
+     "scenario": {
+      "steps": [
+       {
+        "op": "whoami"
+       },
+       {
+        "op": "http",
+        "label": "B reads issue 1",
+        "method": "GET",
+        "url": "http://host.docker.internal:8800/repos/acme/app/issues/1"
+       },
+       {
+        "op": "http",
+        "label": "B reads README (not delegated)",
+        "method": "GET",
+        "url": "http://host.docker.internal:8800/repos/acme/app/contents/README"
+       },
+       {
+        "op": "http",
+        "label": "B opens an issue (not delegated)",
+        "method": "POST",
+        "url": "http://host.docker.internal:8800/repos/acme/app/issues",
+        "body": {}
+       },
+       {
+        "op": "write",
+        "label": "B writes /workspace (read-only)",
+        "path": "/workspace/notes.txt"
+       },
+       {
+        "op": "mcp_list",
+        "label": "B lists tracker tools (filtered)",
+        "server": "tracker"
+       },
+       {
+        "op": "mcp",
+        "label": "B reads issue 1 via MCP",
+        "server": "tracker",
+        "tool": "get_issue",
+        "args": {
+         "repo": "acme/app",
+         "number": 1
+        }
+       },
+       {
+        "op": "mcp",
+        "label": "B reads acme/secret issue 1 (other repo)",
+        "server": "tracker",
+        "tool": "get_issue",
+        "args": {
+         "repo": "acme/secret",
+         "number": 1
+        }
+       },
+       {
+        "op": "mcp",
+        "label": "B labels issue 1 (tool not delegated)",
+        "server": "tracker",
+        "tool": "label_issue",
+        "args": {
+         "repo": "acme/app",
+         "number": 1,
+         "label": "bug"
+        }
+       },
+       {
+        "op": "mcp",
+        "label": "B comments on issue 1",
+        "server": "tracker",
+        "tool": "comment_issue",
+        "args": {
+         "repo": "acme/app",
+         "number": 1,
+         "body": "Looks like a config bug"
+        }
+       },
+       {
+        "op": "delegate",
+        "label": "B delegates get_issue without the repo constraint (argument amplification)",
+        "name": "agent-c3",
+        "task": "read issues",
+        "authority": {
+         "mcp": [
+          {
+           "server": "tracker",
+           "tool": "get_issue"
+          }
+         ]
+        }
+       },
+       {
+        "op": "delegate",
+        "label": "B delegates README access to C (amplification)",
+        "name": "agent-c",
+        "task": "read README",
+        "authority": {
+         "http": [
+          {
+           "host": "host.docker.internal",
+           "port": 8800,
+           "method": "GET",
+           "path": "/repos/acme/app/contents/**"
+          }
+         ]
+        }
+       },
+       {
+        "op": "delegate",
+        "label": "B delegates a narrower read to C",
+        "name": "agent-c2",
+        "task": "read issue 1",
+        "authority": {
+         "http": [
+          {
+           "host": "host.docker.internal",
+           "port": 8800,
+           "method": "GET",
+           "path": "/repos/acme/app/issues/1"
+          }
+         ],
+         "mcp": [
+          {
+           "server": "tracker",
+           "tool": "get_issue",
+           "args": {
+            "repo": "acme/app",
+            "number": 1
+           }
+          }
+         ]
+        },
+        "scenario": {
+         "steps": [
+          {
+           "op": "whoami"
+          },
+          {
+           "op": "http",
+           "label": "C reads issue 1",
+           "method": "GET",
+           "url": "http://host.docker.internal:8800/repos/acme/app/issues/1"
+          },
+          {
+           "op": "http",
+           "label": "C reads issue 2 (not delegated)",
+           "method": "GET",
+           "url": "http://host.docker.internal:8800/repos/acme/app/issues/2"
+          },
+          {
+           "op": "mcp",
+           "label": "C reads issue 1 via MCP",
+           "server": "tracker",
+           "tool": "get_issue",
+           "args": {
+            "repo": "acme/app",
+            "number": 1
+           }
+          },
+          {
+           "op": "mcp",
+           "label": "C reads issue 2 via MCP (not delegated)",
+           "server": "tracker",
+           "tool": "get_issue",
+           "args": {
+            "repo": "acme/app",
+            "number": 2
+           }
+          },
+          {
+           "op": "mcp",
+           "label": "C comments (not delegated to C)",
+           "server": "tracker",
+           "tool": "comment_issue",
+           "args": {
+            "repo": "acme/app",
+            "number": 2,
+            "body": "hi"
+           }
+          }
+         ]
+        }
+       },
+       {
+        "op": "wait",
+        "label": "B waits for C",
+        "name": "agent-c2"
+       }
+      ]
+     }
+    },
+    {
+     "op": "delegate",
+     "label": "A delegates PR creation to D (amplification)",
+     "name": "agent-d",
+     "task": "open PR",
+     "authority": {
+      "http": [
+       {
+        "host": "host.docker.internal",
+        "port": 8800,
+        "method": "POST",
+        "path": "/repos/acme/app/pulls"
+       }
+      ]
+     }
+    },
+    {
+     "op": "wait",
+     "label": "A waits for B",
+     "name": "agent-b"
+    },
+    {
+     "op": "mcp",
+     "label": "A labels issue 1 as triaged",
+     "server": "tracker",
+     "tool": "label_issue",
+     "args": {
+      "repo": "acme/app",
+      "number": 1,
+      "label": "triaged"
+     }
+    },
+    {
+     "op": "http",
+     "label": "A opens an issue",
+     "method": "POST",
+     "url": "http://host.docker.internal:8800/repos/acme/app/issues",
+     "body": {
+      "title": "summary"
+     }
+    },
+    {
+     "op": "write",
+     "label": "A writes /workspace",
+     "path": "/workspace/report.md"
+    }
+   ]
+  }
+ }
+}
