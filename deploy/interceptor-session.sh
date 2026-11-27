@@ -45,7 +45,12 @@ case "${1:-status}" in
     if [[ -e $CONF ]] && ! grep -qF "$MARK" "$CONF"; then
       echo "$CONF exists and is not ours; refusing to overwrite"; exit 1; fi
     stop_interceptor; start_interceptor "$mode"
-    { echo "$MARK"; sed "s|@SOCKET@|$SOCK|" "$POC/deploy/gateway.toml.template"; } >"$CONF"
+    { echo "$MARK"; sed "s|@SOCKET@|$SOCK|" "$POC/deploy/gateway.toml.template"
+      if [[ ${POC_COMPUTE_DRIVER:-docker} == vm ]]; then  # v3: one microVM per sandbox
+        printf '\n[openshell.gateway]\ncompute_driver = "vm"\n\n[openshell.drivers.vm]\n'
+        printf 'driver_dir = "/usr/libexec/openshell"\ndefault_image = "nvcr.io/nvidia/base/ubuntu:24.04"\n'
+        printf 'vcpus = 2\nmem_mib = 2048\n'
+      fi; } >"$CONF"
     openshell-gateway config preflight >/dev/null
     restart_gateway
     echo "interceptor up ($mode); gateway restarted with $CONF" ;;
