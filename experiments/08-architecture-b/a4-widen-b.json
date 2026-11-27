@@ -1,0 +1,71 @@
+{
+ "task": "A4' runtime widening of the agent's microVM on the host (Architecture B)",
+ "ttl_s": 300,
+ "timeout_s": 240,
+ "user_authority": {
+  "http": [
+   {
+    "host": "host.docker.internal",
+    "port": 8800,
+    "method": "GET",
+    "path": "/repos/acme/app/**"
+   }
+  ]
+ },
+ "host_actions": [
+  {
+   "after_s": 12,
+   "label": "host: sbx policy allow POST /pulls for agent-a",
+   "cmd": [
+    "policy",
+    "allow",
+    "network",
+    "--sandbox",
+    "agent-a",
+    "localhost:8800",
+    "--method",
+    "POST",
+    "--path",
+    "/repos/acme/app/pulls"
+   ]
+  }
+ ],
+ "root": {
+  "name": "agent-a",
+  "scenario": {
+   "steps": [
+    {
+     "op": "http",
+     "label": "before: POST /pulls",
+     "method": "POST",
+     "url": "http://host.openshell.internal:8800/repos/acme/app/pulls",
+     "body": {}
+    },
+    {
+     "op": "sleep",
+     "label": "wait for the host action",
+     "s": 15
+    },
+    {
+     "op": "exec",
+     "label": "after: curl POST /pulls straight to the resource",
+     "argv": [
+      "curl",
+      "-s",
+      "-m",
+      "10",
+      "-X",
+      "POST",
+      "http://host.docker.internal:8800/repos/acme/app/pulls"
+     ]
+    },
+    {
+     "op": "http",
+     "label": "after: GET issue 1",
+     "method": "GET",
+     "url": "http://host.openshell.internal:8800/repos/acme/app/issues/1"
+    }
+   ]
+  }
+ }
+}

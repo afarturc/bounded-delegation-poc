@@ -8,5 +8,7 @@ RUN apt-get update \
 RUN pip install --no-cache-dir --break-system-packages anthropic==2.3.0
 COPY src/agent/replay.py /usr/local/lib/poc/agent.py
 COPY src/agent/claude_agent.py /usr/local/lib/poc/claude_agent.py
+# Architecture B: the same image runs the agent's egress relay in its OpenShell sandbox.
+COPY src/relay/relay.py /usr/local/lib/poc/relay.py
 USER 1000:1000
 WORKDIR /workspace
