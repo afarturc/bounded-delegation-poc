@@ -42,7 +42,7 @@ The prover took 2–10 ms per check.
    check is exact only for the tools in the catalogue.
 4. **Combined strict decision vs our own check:** the same decision in 18 of 19 cases. The one
    difference is the filesystem subdirectory, a false rejection. Hybrid mode accepts it and
-   records why. Choosing between the modes is a question for the supervisor.
+   records why. Choosing between the modes is an open question.
 
 ## Implication for the thesis question
 

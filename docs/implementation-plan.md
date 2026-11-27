@@ -1,10 +1,10 @@
 # Implementation plan: end-to-end bounded delegation pipeline
 
-**Status:** draft, 2026-11-09 · **Target:** demonstrate the supervisor's pipeline end to end and
+**Status:** draft, 2026-11-09 · **Target:** demonstrate the pipeline end to end and
 bring concrete questions to the meeting. No fixed date; built in phases, each one usable on
 its own.
 
-Pipeline (supervisor, emails of 2026-10-06 and 2026-10-30):
+Pipeline:
 
 ```
 Verifiable Delegation → Derived Policy → Policy Prover (candidate ⊆ delegation boundary?) → Runtime Enforcement
@@ -109,7 +109,7 @@ Status (2026-11-10): F0–F8 done. Page: docs/architecture.html (published); rec
 | **F5 MCP gateway** ✅ | MCP proxy, Cedar evaluation with chain context, scenario tools | Tool calls allowed and denied according to the chain | 1–2 |
 | **F6 Claude agents** ✅ | Agent loop with the Claude API (key injected as an OpenShell provider credential), same tools as replay | Legitimate scenario completes with real agents | 2 |
 | **F7 Attacks and measurements** ✅ | Cases in section 4, latency overhead per layer (G5) | Results table: attack → which layer stopped it, or none | 2 |
-| **F8 Demo package** ✅ | Update `architecture.html` to the implemented system, add the results, a recorded run and the questions for the supervisor | Ready to send | 1 |
+| **F8 Demo package** ✅ | Update `architecture.html` to the implemented system, add the results, a recorded run and the open questions | Ready to send | 1 |
 
 Deviations found while implementing F0–F4:
 
@@ -134,7 +134,7 @@ Deviations found while implementing F0–F4:
 Total: about 13–18 evenings. **Possible intermediate meeting after F4**: the whole pipeline
 works by then with replay agents, without Claude or MCP.
 
-Optional, after F8, only if the supervisor wants it: **F9 SPIFFE identity.** OpenShell issues
+Optional, after F8, if needed: **F9 SPIFFE identity.** OpenShell issues
 per-sandbox SPIFFE JWT-SVIDs only with Kubernetes and SPIRE (`examples/spiffe-token-exchange-demo`).
 That would replace the DS-injected credential with real workload identity and token exchange.
 It costs a k3s or kind cluster plus SPIRE, roughly 3–4 more evenings.
@@ -164,7 +164,7 @@ It costs a k3s or kind cluster plus SPIRE, roughly 3–4 more evenings.
 | A8 | The resource receives a request without the user context | resource chain verification (optional middleware) | G16 |
 | A9 | Narrowed filesystem path for B | prover `unsupported`; the DS decides between rejecting and its own check | containment ≠ attenuation |
 
-## 5. Questions this should let us ask the supervisor
+## 5. Open questions
 
 1. Who holds agent keys: custody in the DS (current design) or inside the sandbox? What does that mean
    for the "identity of an ephemeral agent"?

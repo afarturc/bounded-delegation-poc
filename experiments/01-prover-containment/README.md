@@ -5,7 +5,7 @@ v0.1.7 release, SHA-256 checked; no gateway, no sandbox, nothing applied).
 
 ## Question
 
-The supervisor's suggested pipeline (emails of 2026-10-06 and 2026-10-30) checks
+The proposed pipeline checks
 `Authority(B) ⊆ Authority(A)` with the OpenShell Policy Prover. For a delegation
 User → Agent A → Subagent B, what does the prover establish, and where does it stop?
 
@@ -71,7 +71,7 @@ mismatch.
    "primarily intended for agents", e.g. "a parent agent can check that a policy it writes
    for a subagent stays within the parent's own maximum allowed policy". If the parent
    agent runs it, the check sits on the untrusted side. That conflicts with the
-   supervisor's requirement that validation stay outside the agent's control.
+   requirement that validation stay outside the agent's control.
 
 ## Limits of this experiment
 

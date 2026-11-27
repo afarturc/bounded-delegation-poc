@@ -67,7 +67,7 @@ derivation and a cold start).
    over MCP, so it read issue 2 through MCP while HTTP denied it. Each layer enforced exactly
    what was delegated. Nothing in the grammar, the prover or Cedar relates the two channels,
    since they describe different resources. Keeping them consistent is the delegator's job.
-   This is a question for the supervisor about the authority model: per channel, or per resource?
+   This is an open question about the authority model: per channel, or per resource?
 2. **Argument constraints need a type discipline.** `number: 1` does not match `"1"`. Cedar
    compares typed values, so the grammar fixes strings and integers, and the gateway turns
    floats into strings (Cedar has no floats).

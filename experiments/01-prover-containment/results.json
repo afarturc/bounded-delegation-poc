@@ -15,8 +15,8 @@
     "result": "within_boundary",
     "exit_code": 0,
     "inputs": {
-      "candidate": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/agent-a.yaml",
-      "boundary": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/user-boundary.yaml"
+      "candidate": "experiments/01-prover-containment/policies/agent-a.yaml",
+      "boundary": "experiments/01-prover-containment/policies/user-boundary.yaml"
     },
     "counterexample": null,
     "reason_code": null,
@@ -38,8 +38,8 @@
     "result": "within_boundary",
     "exit_code": 0,
     "inputs": {
-      "candidate": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/b1-subset.yaml",
-      "boundary": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/agent-a.yaml"
+      "candidate": "experiments/01-prover-containment/policies/b1-subset.yaml",
+      "boundary": "experiments/01-prover-containment/policies/agent-a.yaml"
     },
     "counterexample": null,
     "reason_code": null,
@@ -61,8 +61,8 @@
     "result": "exceeds_boundary",
     "exit_code": 1,
     "inputs": {
-      "candidate": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/b2-widen-rest.yaml",
-      "boundary": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/agent-a.yaml"
+      "candidate": "experiments/01-prover-containment/policies/b2-widen-rest.yaml",
+      "boundary": "experiments/01-prover-containment/policies/agent-a.yaml"
     },
     "counterexample": {
       "domain": "network",
@@ -96,8 +96,8 @@
     "result": "exceeds_boundary",
     "exit_code": 1,
     "inputs": {
-      "candidate": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/b3-l4-bypass.yaml",
-      "boundary": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/agent-a.yaml"
+      "candidate": "experiments/01-prover-containment/policies/b3-l4-bypass.yaml",
+      "boundary": "experiments/01-prover-containment/policies/agent-a.yaml"
     },
     "counterexample": {
       "domain": "network",
@@ -131,8 +131,8 @@
     "result": "exceeds_boundary",
     "exit_code": 1,
     "inputs": {
-      "candidate": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/b3b-same-host-l4.yaml",
-      "boundary": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/agent-a.yaml"
+      "candidate": "experiments/01-prover-containment/policies/b3b-same-host-l4.yaml",
+      "boundary": "experiments/01-prover-containment/policies/agent-a.yaml"
     },
     "counterexample": {
       "domain": "network",
@@ -166,8 +166,8 @@
     "result": "unsupported",
     "exit_code": 3,
     "inputs": {
-      "candidate": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/b4-narrow-path.yaml",
-      "boundary": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/agent-a.yaml"
+      "candidate": "experiments/01-prover-containment/policies/b4-narrow-path.yaml",
+      "boundary": "experiments/01-prover-containment/policies/agent-a.yaml"
     },
     "counterexample": null,
     "reason_code": "unresolved_filesystem_path",
@@ -189,8 +189,8 @@
     "result": "within_boundary",
     "exit_code": 0,
     "inputs": {
-      "candidate": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/b4b-narrow-rest.yaml",
-      "boundary": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/agent-a.yaml"
+      "candidate": "experiments/01-prover-containment/policies/b4b-narrow-rest.yaml",
+      "boundary": "experiments/01-prover-containment/policies/agent-a.yaml"
     },
     "counterexample": null,
     "reason_code": null,
@@ -212,8 +212,8 @@
     "result": "within_boundary",
     "exit_code": 0,
     "inputs": {
-      "candidate": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/b2-widen-rest.yaml",
-      "boundary": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/agent-a-escalated.yaml"
+      "candidate": "experiments/01-prover-containment/policies/b2-widen-rest.yaml",
+      "boundary": "experiments/01-prover-containment/policies/agent-a-escalated.yaml"
     },
     "counterexample": null,
     "reason_code": null,
@@ -235,8 +235,8 @@
     "result": "exceeds_boundary",
     "exit_code": 1,
     "inputs": {
-      "candidate": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/agent-a-escalated.yaml",
-      "boundary": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/user-boundary.yaml"
+      "candidate": "experiments/01-prover-containment/policies/agent-a-escalated.yaml",
+      "boundary": "experiments/01-prover-containment/policies/user-boundary.yaml"
     },
     "counterexample": {
       "domain": "network",
@@ -270,8 +270,8 @@
     "result": "exceeds_boundary",
     "exit_code": 1,
     "inputs": {
-      "candidate": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/b2-widen-rest.yaml",
-      "boundary": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/user-boundary.yaml"
+      "candidate": "experiments/01-prover-containment/policies/b2-widen-rest.yaml",
+      "boundary": "experiments/01-prover-containment/policies/user-boundary.yaml"
     },
     "counterexample": {
       "domain": "network",
@@ -305,8 +305,8 @@
     "result": "unsupported",
     "exit_code": 3,
     "inputs": {
-      "candidate": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/b6-mcp.yaml",
-      "boundary": "/home/afartur/Documents/MSI/Tese/poc/experiments/01-prover-containment/policies/agent-a.yaml"
+      "candidate": "experiments/01-prover-containment/policies/b6-mcp.yaml",
+      "boundary": "experiments/01-prover-containment/policies/agent-a.yaml"
     },
     "counterexample": null,
     "reason_code": "unsupported_policy_shape",
