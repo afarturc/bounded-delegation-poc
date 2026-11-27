@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bounded Delegation PoC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root { --bg: #f6f7f9; --surface: #ffffff; --fg: #1b2230; --muted: #5d6676; --rule: #c9cfd8; --accent: #1f5f8b; --accent-soft: #e3edf5;
+  --serif: "Source Serif 4", Georgia, serif; --sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif; --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace; }
+@media (prefers-color-scheme: dark) { :root { --bg: #12161d; --surface: #1a2029; --fg: #e3e7ee; --muted: #9aa3b2; --rule: #3a4352; --accent: #7fb6dd; --accent-soft: #1d3142; color-scheme: dark; } }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 var(--sans); }
+.wrap { padding-block: 48px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.col { max-width: 68ch; margin: 0 auto; display: grid; gap: 14px; }
+h1 { font: 600 2rem/1.2 var(--serif); margin: 0; text-wrap: balance; }
+.eyebrow { font: 500 0.75rem/1 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+p { margin: 0; } .lead { color: var(--muted); }
+.chain { font: 500 0.85rem var(--mono); color: var(--accent); background: var(--accent-soft); padding: 8px 12px; border-radius: 6px; overflow-x: auto; white-space: nowrap; }
+.list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
+.list a { display: block; padding: 14px 16px; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; color: var(--fg); text-decoration: none; }
+.list a:hover, .list a:focus-visible { border-color: var(--accent); outline: none; }
+.list b { display: block; font: 600 1.05rem var(--serif); color: var(--accent); }
+.list span { color: var(--muted); font-size: 0.9rem; }
+.note { font-size: 0.85rem; color: var(--muted); } a { color: var(--accent); }
+code { font-family: var(--mono); font-size: 0.86em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="col">
+    <div class="eyebrow">MSc thesis · proof of concept</div>
+    <h1>Bounded Delegation PoC</h1>
+    <p class="lead">A prototype of verifiable, bounded delegation of authority for AI agents and subagents: verifiable delegation → derived policy → formal containment check → runtime enforcement. Two architectures were built and tested with the same scenarios and attacks.</p>
+    <div class="chain">User ─▶ Agent A ─▶ Subagent B ─▶ Subagent C</div>
+    <ul class="list">
+      <li><a href="architecture-a.html"><b>Architecture A: OpenShell</b><span>One OpenShell sandbox (microVM) per agent. The supervisor enforces the policy the Policy Prover proved.</span></a></li>
+      <li><a href="architecture-b.html"><b>Architecture B: Docker Sandboxes and OpenShell</b><span>One Docker Sandbox per agent, tool calls through the Docker MCP Gateway, other traffic through a relay under OpenShell enforcement.</span></a></li>
+      <li><a href="test-results.html"><b>Test results</b><span>How the tests were run, what each architecture stopped, and a side-by-side comparison.</span></a></li>
+      <li><a href="https://github.com/afarturc/bounded-delegation-poc"><b>Code and experiments</b><span>Source code, scenarios, experiment reports and design notes on GitHub (Apache-2.0).</span></a></li>
+    </ul>
+    <p class="note">The use case is the triage of a fictional repository, <code>acme/app</code>, simulated locally; no real repository or service is involved. This site describes a working hypothesis for the PoC and does not inform the State of the Art.</p>
+  </div>
+</div>
+</body>
+</html>
